@@ -1,9 +1,12 @@
 """Command line entry point: python -m raindebt."""
 
 import argparse
+import sys
 from collections.abc import Sequence
 
-from raindebt import __version__, config
+import requests
+
+from raindebt import __version__, config, fetch
 
 
 def show_info(args: argparse.Namespace) -> int:
@@ -15,6 +18,20 @@ def show_info(args: argparse.Namespace) -> int:
     print(f"Areas: {len(config.AREAS)}")
     for area in config.AREAS:
         print(f"  {area.name:<10} {area.latitude:6.2f} {area.longitude:6.2f}")
+    return 0
+
+
+def run_fetch(args: argparse.Namespace) -> int:
+    """Download the raw data, or a small sample with --test."""
+    try:
+        with requests.Session() as session:
+            if args.test:
+                fetch.fetch_test(session)
+            else:
+                fetch.fetch_all(session, force=args.force)
+    except (fetch.FetchError, requests.RequestException, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -31,6 +48,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     info = commands.add_parser("info", help="show the study settings and areas")
     info.set_defaults(handler=show_info)
+
+    fetch_command = commands.add_parser("fetch", help="download the raw daily data")
+    mode = fetch_command.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--force", action="store_true", help="download again, replacing existing files"
+    )
+    mode.add_argument(
+        "--test",
+        action="store_true",
+        help=f"print {fetch.TEST_DAYS} days for one area and save nothing",
+    )
+    fetch_command.set_defaults(handler=run_fetch)
 
     return parser
 

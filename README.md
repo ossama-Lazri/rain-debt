@@ -14,6 +14,12 @@ Status: in development. No results yet.
 - Baseline: hydrological years 1991 to 2020.
 - Each farming area is represented by a single point.
 
+## Data
+
+Daily rainfall (PRECTOTCORR) and temperature (T2M, T2M_MAX, T2M_MIN) come from the
+[NASA POWER](https://power.larc.nasa.gov/) daily API. Raw responses are saved in
+`data/raw`, which is not committed.
+
 ## Setup
 
 Requires Python 3.12 or later.
@@ -28,6 +34,9 @@ python -m pip install -e ".[dev]"
 
 ```bash
 python -m raindebt info
+python -m raindebt fetch --test   # print 10 days for one area, save nothing
+python -m raindebt fetch          # download all areas, skip existing files
+python -m raindebt fetch --force  # download everything again
 pytest
 ```
 
