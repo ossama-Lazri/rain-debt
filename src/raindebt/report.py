@@ -2,17 +2,16 @@
 
 from html import escape
 from pathlib import Path
+from string import Template
 
 import pandas as pd
 
-from raindebt import config
+from raindebt import config, page
 from raindebt.charts import (
     Chart,
     listed,
-    median_words,
     number,
     percent,
-    repaid_text,
     save_charts,
     season,
 )
@@ -39,6 +38,9 @@ TABLES = (
 LAST = f"repaid_within_{HORIZON_YEARS}_years"
 # Area whose mean daily temperature range is so small that its cell suggests sea.
 SEA_CELL_AREA = "Abda"
+PAGE_URL = "https://ossama-lazri.github.io/rain-debt/"
+OPEN_METEO = "https://open-meteo.com/"
+NASA_POWER = "https://power.larc.nasa.gov/"
 REPOSITORY = "https://github.com/ossama-Lazri/rain-debt"
 POWER_ACKNOWLEDGEMENT = (
     "The data was obtained from the National Aeronautics and Space Administration "
@@ -50,49 +52,25 @@ QUESTION = (
     "deficit built up in 12 farming areas since September 2018, how much did 2025/26 "
     "repay, and how long could full repayment take?"
 )
-CSS = """
-:root { color-scheme: light; }
-* { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #333; line-height: 1.6;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main, footer { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
-h1 { font-size: 2.25rem; line-height: 1.15; margin: 1rem 0 .5rem; }
-h2 { font-size: 1.4rem; line-height: 1.3; margin: 3rem 0 .75rem; }
-p, li { max-width: 44rem; }
-.question { font-size: 1.15rem; color: #555; }
-.answer { font-size: 1.15rem; border-left: 4px solid #018571; padding-left: 1rem; }
-.numbers { display: grid; gap: 1rem; margin: 2rem 0; padding: 0;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-.numbers div { display: flex; flex-direction: column-reverse;
-  justify-content: flex-end; border-top: 2px solid #ccc; padding-top: .75rem; }
-.numbers dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
-.numbers dt { color: #555; }
-figure { margin: 2.5rem 0; }
-img { display: block; width: 100%; min-width: 40rem; height: auto; }
-figcaption { color: #555; margin-top: .5rem; max-width: 44rem; }
-.scroll { overflow-x: auto; }
-.scroll:focus-visible, a:focus-visible { outline: 3px solid #018571;
-  outline-offset: 2px; }
-table { border-collapse: collapse; width: 100%; font-size: .925rem;
-  font-variant-numeric: tabular-nums; }
-caption { text-align: left; color: #555; padding-bottom: .5rem; }
-th, td { padding: .5rem .6rem; border-bottom: 1px solid #ddd; text-align: right;
-  vertical-align: bottom; }
-th:first-child { text-align: left; }
-tbody td { white-space: nowrap; }
-a { color: #016b5b; }
-footer { color: #555; border-top: 1px solid #ddd; margin-top: 2rem; }
-"""
-CAPTIONS = {
-    "debt_ledger.png": "Bars going down mean a growing debt. A last bar shorter than "
-    "the one before it means that part of the debt was repaid.",
-    "repaid_share.png": "The full bar is the debt before the wet season. The "
-    "percentage is the share repaid; a negative share means that the debt grew.",
-    "drought_heatmap.png": "Each row is compared with its own history, so a dry year "
-    "in a wet area and a dry year in a dry area have similar colours.",
-    "repayment_odds.png": "The simulations redraw past years at random. They show what "
-    "could happen if the future resembles the past.",
-}
+TITLE = "Rain Debt: Morocco after the drought"
+# The limits shown directly, each with a short name.
+KEY_LIMITS = (
+    (
+        "Rainfall only",
+        "Rain debt describes rainfall only. It does not measure dams, rivers or "
+        "groundwater.",
+    ),
+    (
+        "Estimates, not rain gauges",
+        "ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have "
+        "not been checked against Moroccan station records.",
+    ),
+    (
+        "Scenarios, not forecasts",
+        "The simulations are not forecasts. They treat years as independent and "
+        "assume that the past represents the future, without further climate change.",
+    ),
+)
 
 
 class ReportError(Exception):
@@ -176,45 +154,6 @@ def build_key_numbers(
             f"areas repay within {HORIZON_YEARS} years in at least half of simulations",
         ),
     ]
-
-
-def build_table(debt: pd.DataFrame, repayment: pd.DataFrame) -> str:
-    """Build the table of all areas."""
-    recovery = season(config.RECOVERY_YEAR)
-    merged = debt.merge(repayment, on="area", validate="one_to_one")
-    headings = [
-        "Area",
-        "Normal rain (mm a year)",
-        f"Debt before {recovery} (mm)",
-        "Debt (months of normal rain)",
-        "Debt (m³ per hectare)",
-        f"{recovery} compared with normal (mm)",
-        "Share repaid",
-        "Still owed (mm)",
-        f"Repaid within {HORIZON_YEARS} years",
-        "Half of simulations repaid after",
-    ]
-    head = "".join(f'<th scope="col">{escape(text)}</th>' for text in headings)
-    body = []
-    for _, row in merged.iterrows():
-        cells = [
-            number(row["normal_rain_mm"]),
-            number(row["debt_2025_mm"]),
-            number(row["debt_2025_months_of_normal_rain"], 1),
-            number(row["debt_2025_m3_per_ha"]),
-            number(row["anomaly_2026_mm"]),
-            repaid_text(row["debt_2025_mm"], row["repaid_share"]),
-            number(row["remaining_debt_2026_mm"]),
-            percent(row[LAST]),
-            median_words(row["median_years"]),
-        ]
-        data = "".join(f"<td>{escape(cell)}</td>" for cell in cells)
-        body.append(f'<tr><th scope="row">{escape(row["area"])}</th>{data}</tr>')
-    return (
-        '<div class="scroll" role="region" aria-labelledby="table-title" tabindex="0">'
-        '<table><caption id="table-title">Rain debt and repayment by area</caption>'
-        f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
-    )
 
 
 def build_method() -> list[str]:
@@ -325,20 +264,14 @@ def source_sentence(comparison: pd.DataFrame) -> str:
 
 
 def build_limits(tables: dict[str, pd.DataFrame]) -> list[str]:
-    """List the limits of the study."""
+    """List the limits that are not in KEY_LIMITS."""
     grew = tables["debt"].loc[tables["debt"]["repaid_share"].lt(0), "area"].tolist()
     limits = [
-        "Rain debt describes rainfall only. It does not measure dams, rivers or "
-        "groundwater.",
-        "ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have "
-        "not been checked against Moroccan station records.",
         "Mountain snow is poorly captured.",
         source_sentence(tables["rain_source_comparison"]),
         "Water demand may be too low near the coast, where a temperature grid cell can "
         "include sea. This does not affect the rain debt.",
         "Each farming area is represented by one point, so rain can differ within it.",
-        "The simulations are not forecasts. They treat years as independent and "
-        "assume that the past represents the future, without further climate change.",
         *robustness_sentences(tables["robustness"]),
         start_year_sentence(tables["start_year"]),
     ]
@@ -356,59 +289,66 @@ def as_list(items: list[str]) -> str:
     return f"<ul>{''.join(f'<li>{escape(item)}</li>' for item in items)}</ul>"
 
 
-def build_page(tables: dict[str, pd.DataFrame], charts: list[Chart]) -> str:
-    """Build the complete HTML page."""
-    debt, repayment = tables["debt"], tables["repayment"]
-    numbers = "".join(
-        f"<div><dt>{escape(label)}</dt><dd>{escape(value)}</dd></div>"
-        for value, label in build_key_numbers(debt, repayment)
+def build_key_limits() -> str:
+    """Show the main limits with their short names."""
+    items = "".join(
+        f"<li><strong>{escape(name)}</strong> {escape(text)}</li>"
+        for name, text in KEY_LIMITS
     )
-    figures = "".join(
-        f'<figure><div class="scroll" role="region" aria-label="Figure {position}" '
-        f'tabindex="0"><img src="figures/{chart.file_name}" '
-        f'alt="{escape(f"{chart.title}. {chart.alt}")}"></div>'
-        f"<figcaption>{escape(CAPTIONS[chart.file_name])}</figcaption></figure>"
-        for position, chart in enumerate(charts, start=1)
-    )
-    answer = " ".join(build_answer(debt, repayment))
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rain Debt: Morocco after the drought</title>
-<meta name="description" content="{escape(charts[0].title)}">
-<style>{CSS}</style>
-</head>
-<body>
-<main>
-<h1>Rain Debt</h1>
-<p class="question">{escape(QUESTION)}</p>
-<h2>Answer</h2>
-<p class="answer">{escape(answer)}</p>
-<dl class="numbers">{numbers}</dl>
-<h2>Figures</h2>
-{figures}
-<h2>All areas</h2>
-{build_table(debt, repayment)}
-<h2>Trends</h2>
-<p>{escape(trend_sentence(tables["trends"]))}</p>
-<h2>Method</h2>
-{as_list(build_method())}
-<h2>Limits</h2>
-{as_list(build_limits(tables))}
-</main>
-<footer>
-<p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>: ERA5 rainfall,
-summed and analysed by this project, under
+    return f'<ul class="firm">{items}</ul>'
+
+
+def build_credits() -> str:
+    """Credit the data and the typeface."""
+    return f"""<p><a href="{OPEN_METEO}">Weather data by Open-Meteo.com</a>: ERA5
+rainfall, summed and analysed by this project, under
 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <p>{escape(POWER_ACKNOWLEDGEMENT)}
-<a href="https://power.larc.nasa.gov/">NASA POWER</a> provides the temperatures.</p>
-<p><a href="{REPOSITORY}">Code, method and data</a></p>
-</footer>
-</body>
-</html>
-"""
+<a href="{NASA_POWER}">NASA POWER</a> provides the temperatures.</p>
+<p>The code is under the <a href="{REPOSITORY}/blob/main/LICENSE">MIT licence</a>.</p>
+<p>Typeface: Archivo, copyright 2020 The Archivo Project Authors, under the
+<a href="fonts/OFL.txt">SIL Open Font License 1.1</a>.</p>"""
+
+
+def build_page(tables: dict[str, pd.DataFrame], charts: list[Chart]) -> str:
+    """Fill the template with the results."""
+    debt, repayment, annual = (tables[name] for name in ("debt", "repayment", "annual"))
+    answer = " ".join(build_answer(debt, repayment))
+    numbers = [
+        f"{value} {label}." for value, label in build_key_numbers(debt, repayment)
+    ]
+    headline = page.build_headline(debt)
+    share = charts[0]
+    return Template(page.asset("template.html")).substitute(
+        title=escape(TITLE),
+        description=escape(f"{share.title}."),
+        page_url=PAGE_URL,
+        share_image=f"{PAGE_URL}figures/{share.file_name}",
+        share_image_alt=escape(share.alt),
+        style=page.asset("style.css").strip(),
+        script=page.asset("script.js").strip(),
+        data=page.build_data(debt, repayment),
+        headline=" ".join(f"<span>{escape(line)}</span>" for line in headline),
+        lead=escape(page.build_lead(debt)),
+        definition=escape(page.build_definition()),
+        hero=page.build_hero(debt),
+        explorer=page.build_explorer(debt, annual),
+        repayment=page.build_repayment(repayment),
+        history_heading=f"{len(config.STUDY_YEARS)} years of rain",
+        history=page.build_history(annual, debt),
+        table=page.build_table(debt, repayment),
+        csv_url=f"{REPOSITORY}/raw/main/data/processed/debt.csv",
+        key_limits=build_key_limits(),
+        answer=f"<p>{escape(QUESTION)}</p><p>{escape(answer)}</p>{as_list(numbers)}",
+        method=as_list(build_method()),
+        first_season=season(config.STUDY_YEARS[0]),
+        trends=escape(trend_sentence(tables["trends"])),
+        other_limits=as_list(build_limits(tables)),
+        credits=build_credits(),
+        open_meteo=OPEN_METEO,
+        nasa_power=NASA_POWER,
+        repository=REPOSITORY,
+    )
 
 
 def run_report(
@@ -417,8 +357,8 @@ def run_report(
     """Create the figures and the page."""
     tables = load_tables(folder)
     charts = save_charts(tables, docs / "figures")
-    page = docs / "index.html"
-    page.write_text(build_page(tables, charts), encoding="utf-8")
+    output = docs / "index.html"
+    output.write_text(build_page(tables, charts), encoding="utf-8")
     for chart in charts:
         print(f"{docs / 'figures' / chart.file_name}\n  {chart.title}")
-    print(page)
+    print(output)

@@ -140,15 +140,15 @@ def heatmap_title(annual: pd.DataFrame) -> str:
     )
 
 
-def odds_title(repayment: pd.DataFrame) -> str:
+def odds_title(repayment: pd.DataFrame, years: int = HORIZON_YEARS) -> str:
     """State how many areas repay in at least half of the simulations."""
-    chance = repayment[f"repaid_within_{HORIZON_YEARS}_years"].dropna()
+    chance = repayment[f"repaid_within_{years}_years"].dropna()
     likely = int(chance.ge(0.5).sum())
     only = "Only " if 0 < likely < len(chance) / 2 else ""
     who = f"{only}{likely} of {len(chance)}" if likely else "None of the"
+    verb = "repays its" if likely == 1 else "repay their"
     return (
-        f"{who} areas repay their debt within {HORIZON_YEARS} years in at least half "
-        "of simulations"
+        f"{who} areas {verb} debt within {years} years in at least half of simulations"
     )
 
 

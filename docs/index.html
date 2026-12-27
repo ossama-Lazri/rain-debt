@@ -4,66 +4,631 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rain Debt: Morocco after the drought</title>
-<meta name="description" content="All 12 farming areas still owe rain after 2025/26">
+<meta name="description" content="All 12 farming areas still owe rain after 2025/26.">
+<meta name="theme-color" content="#E3EDF0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rain Debt: Morocco after the drought">
+<meta property="og:description" content="All 12 farming areas still owe rain after 2025/26.">
+<meta property="og:url" content="https://ossama-lazri.github.io/rain-debt/">
+<meta property="og:image" content="https://ossama-lazri.github.io/rain-debt/figures/debt_ledger.png">
+<meta property="og:image:alt" content="Twelve small bar charts of the rain balance of each area. The debt still owed ranges from 81 mm in Tafilalet to 785 mm in Loukkos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23E3EDF0' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23B5651D' d='M2 5h3v10H2zM6.5 5h3v7h-3zM11 5h3v4h-3z'/%3E%3Cpath fill='%2312303A' d='M0 3h16v2H0z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className = "js";</script>
 <style>
-:root { color-scheme: light; }
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --sky: #E3EDF0;
+  --paper: #FFFFFF;
+  --ink: #12303A;
+  --water: #00708A;
+  --dry: #B5651D;
+  --deep: #6B3410;
+  --rule: #B9C8CD;
+  --pad: 1rem;
+  --names: 6.25rem;
+  --label: .9375rem;
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #333; line-height: 1.6;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main, footer { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
-h1 { font-size: 2.25rem; line-height: 1.15; margin: 1rem 0 .5rem; }
-h2 { font-size: 1.4rem; line-height: 1.3; margin: 3rem 0 .75rem; }
-p, li { max-width: 44rem; }
-.question { font-size: 1.15rem; color: #555; }
-.answer { font-size: 1.15rem; border-left: 4px solid #018571; padding-left: 1rem; }
-.numbers { display: grid; gap: 1rem; margin: 2rem 0; padding: 0;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-.numbers div { display: flex; flex-direction: column-reverse;
-  justify-content: flex-end; border-top: 2px solid #ccc; padding-top: .75rem; }
-.numbers dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
-.numbers dt { color: #555; }
-figure { margin: 2.5rem 0; }
-img { display: block; width: 100%; min-width: 40rem; height: auto; }
-figcaption { color: #555; margin-top: .5rem; max-width: 44rem; }
-.scroll { overflow-x: auto; }
-.scroll:focus-visible, a:focus-visible { outline: 3px solid #018571;
-  outline-offset: 2px; }
-table { border-collapse: collapse; width: 100%; font-size: .925rem;
-  font-variant-numeric: tabular-nums; }
-caption { text-align: left; color: #555; padding-bottom: .5rem; }
-th, td { padding: .5rem .6rem; border-bottom: 1px solid #ddd; text-align: right;
-  vertical-align: bottom; }
-th:first-child { text-align: left; }
-tbody td { white-space: nowrap; }
-a { color: #016b5b; }
-footer { color: #555; border-top: 1px solid #ddd; margin-top: 2rem; }
+html { scroll-padding-top: 4.5rem; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 Archivo, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.wrap { max-width: 84rem; margin-inline: auto; padding-inline: var(--pad); }
+section.wrap { padding-block: 3.5rem 0; }
+
+h1, h2, h3, p, ol, ul, dl, figure { margin: 0; }
+h1 {
+  font-size: clamp(2rem, min(6.4vw, 10.5vh), 5.25rem);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.02;
+  letter-spacing: -.02em;
+}
+h1 span { display: block; }
+h2 {
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  margin-bottom: 1.5rem;
+}
+h3 {
+  font-size: clamp(1.1875rem, 1.8vw, 1.4375rem);
+  font-weight: 650;
+  line-height: 1.25;
+  max-width: 34em;
+  text-wrap: balance;
+}
+p, li { max-width: 62ch; }
+.lead { text-wrap: balance; font-size: clamp(1.125rem, 1.7vw, 1.4375rem); line-height: 1.35; }
+ol { list-style: none; padding: 0; }
+a { color: var(--water); text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: .14em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+main:focus, h3:focus { outline: none; }
+.hide {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.note, .key { font-size: var(--label); line-height: 1.35; }
+html:not(.js) .needs-js { display: none; }
+
+/* Navigation */
+.skip {
+  position: absolute; left: var(--pad); top: -5rem; z-index: 3;
+  padding: .75rem 1rem; background: var(--ink); color: var(--paper);
+}
+.skip:focus { top: .25rem; }
+.bar {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; justify-content: space-between;
+  padding-inline: max(var(--pad), calc((100% - 84rem) / 2 + var(--pad)));
+  background: var(--sky);
+}
+.bar a {
+  display: flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem;
+  color: var(--ink); text-decoration: none;
+  font-size: var(--label); font-stretch: 85%;
+}
+.bar a:hover { text-decoration: underline; }
+.bar .brand { font-weight: 750; font-stretch: 100%; }
+
+@media (max-width: 22.5rem) {
+  .bar .brand { display: none; }
+  h1 { font-size: 1.75rem; }
+}
+
+/* Bars shared by the hero and the balance chart. Hollow means repaid. */
+.owed, .grew, .back, .plus { display: block; border: 0 solid; forced-color-adjust: none; }
+.owed { background: var(--dry); }
+/* White gap: the two browns are too close to touch. */
+.grew { background: var(--deep); border-color: var(--paper); border-left-width: 2px; }
+.balance .grew { border-width: 2px 0 0; }
+.key .grew { border: 0; }
+.plus { background: var(--water); }
+.back { background: var(--paper); border: 2px solid var(--water); }
+.key { display: flex; flex-wrap: wrap; padding: 0; list-style: none; gap: .4rem 1.25rem; }
+.key li { display: flex; align-items: center; gap: .5rem; }
+.key i { width: 1.125rem; height: 1.125rem; flex: none; }
+
+/* Hero: the normal line is vertical on phones and horizontal on wide screens. */
+.hero { background: var(--sky); }
+.hero > .wrap { padding-block: 1.25rem 1.25rem; }
+.hero h1 { margin-bottom: 1rem; }
+.hero .lead { margin-bottom: .5rem; }
+.depth { position: relative; background: var(--paper); }
+.depth::before {
+  content: ""; position: absolute; inset: 0 auto 0 0;
+  width: calc(var(--pad) + var(--names));
+  background: var(--sky);
+}
+.depth > * { position: relative; }
+/* The normal line is drawn over the bars, so it is never interrupted. */
+.depth::after {
+  content: ""; position: absolute; pointer-events: none;
+  inset: 0 auto 0 calc(var(--pad) + var(--names) - 3px);
+  width: 3px; background: var(--ink); print-color-adjust: exact;
+}
+.normal {
+  padding: .5rem var(--pad) .25rem calc(var(--pad) + var(--names) + .5rem);
+  font-size: var(--label); font-weight: 650;
+}
+.wells a {
+  display: grid; grid-template: auto auto / var(--names) 1fr;
+  padding: .375rem var(--pad); color: var(--ink); text-decoration: none;
+}
+.wells li { max-width: none; }
+.name { font-weight: 650; font-stretch: 88%; line-height: 1.25; }
+.amount { grid-row: 2; font-size: var(--label); font-stretch: 80%; line-height: 1.25; }
+.wells .well { grid-column: 2; display: flex; align-self: center; height: 1.125rem; }
+.well i { width: calc(var(--s) * 100%); }
+.wells .said {
+  grid-area: 2 / 2; padding-left: .5rem;
+  font-size: var(--label); font-stretch: 80%; line-height: 1.25;
+}
+.wells a:hover .name, .wells [aria-current] .name {
+  text-decoration: underline; text-decoration-thickness: 3px;
+  text-underline-offset: .2em;
+}
+.depth .key { padding: 1rem var(--pad) 0 calc(var(--pad) + var(--names) + .5rem); }
+
+/* Explore one area */
+.picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; }
+.picker a {
+  display: flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem;
+  border-bottom: 2px solid var(--rule); color: var(--ink);
+  font-stretch: 85%; text-decoration: none;
+}
+.picker a:hover { border-color: var(--water); }
+.picker [aria-current] {
+  background: var(--water); border-color: var(--water); color: var(--paper);
+  font-weight: 650;
+}
+/* The margin keeps the selector in view when a shared link opens a panel. */
+.panel { display: none; padding-top: 1.75rem; scroll-margin-top: 17rem; }
+.js .panel.on,
+html:not(.js) .panel:target,
+html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.panel h3 { font-size: 1.75rem; font-stretch: 110%; margin-bottom: .5rem; }
+.facts { margin-top: 1.25rem; }
+.facts div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: .5rem 0; border-top: 1px solid var(--rule);
+}
+.facts dd { margin: 0; font-weight: 700; font-size: 1.25rem; font-stretch: 85%; }
+.panel h4 { margin: 0 0 1rem; font-size: 1.1875rem; font-weight: 650; line-height: 1.25; }
+.balance { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); --h: 15rem; }
+.balance li {
+  text-align: center; font-size: .875rem; font-stretch: 68%; line-height: 1.4;
+}
+.up, .down { display: flex; flex-direction: column; align-items: center; }
+.up { justify-content: flex-end; height: calc(var(--up) * var(--h) + 1.5rem); }
+.down { border-top: 3px solid var(--ink); min-height: calc(var(--down) * var(--h) + 1.5rem); }
+.flat .up { height: 0; }
+.chart-note { margin-top: 1rem; }
+.balance i { width: 74%; height: calc(var(--s) * var(--h)); }
+.balance b { font-weight: 650; }
+
+@media (max-width: 22.5rem) {
+  .balance li { font-stretch: 62%; }
+  .balance span { display: block; width: 2rem; margin-inline: auto; line-height: 1.15; }
+}
+
+/* Repayment */
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.choice { border: 0; padding: 0; margin: 0 0 1.5rem; }
+.choice legend { padding: 0; margin-bottom: .5rem; }
+.choice div { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 32rem; }
+.choice label { position: relative; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice span {
+  display: grid; place-items: center; min-height: 2.75rem;
+  border: 2px solid var(--water); margin-right: -2px; color: var(--water);
+}
+.choice label:last-child span { margin-right: 0; }
+.choice :checked + span { background: var(--water); color: var(--paper); font-weight: 700; }
+.choice :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.odds { margin-top: 1rem; }
+.odds li, .scale {
+  display: grid; grid-template-columns: 5.25rem minmax(0, 1fr) 3.5rem; align-items: center;
+  gap: .5rem; max-width: none; height: 2.125rem; font-stretch: 85%;
+}
+.scale { margin-top: 1rem; font-size: var(--label); height: 1.5rem; }
+.scale span { grid-column: 2; margin-left: 50%; padding-left: .35rem; border-left: 2px solid var(--ink); white-space: nowrap; }
+.track { position: relative; height: 100%; display: flex; align-items: center; }
+.track::after {
+  content: ""; position: absolute; left: 50%; top: 0; bottom: 0;
+  border-left: 2px solid var(--ink);
+}
+.track i {
+  width: calc(var(--s) * 100%); height: 1.25rem; background: var(--water);
+  transition: width .25s ease-out; forced-color-adjust: none;
+}
+.odds b { text-align: right; font-weight: 650; }
+.odds + p, .caution { margin-top: 1rem; }
+.caution { font-weight: 650; }
+
+/* History: one area as a vertical timeline on phones. */
+.d3 { --c: #6B3410; } .d2 { --c: #B5651D; } .d1 { --c: #E8C9A8; }
+.m0 { --c: #E9EDEE; }
+.w1 { --c: #ABD0D9; } .w2 { --c: #3F93A8; } .w3 { --c: #005468; }
+.pick { margin-top: 1rem; }
+.pick select {
+  display: block; width: 100%; min-height: 2.75rem; margin: .25rem 0 0;
+  padding: 0 .5rem; border: 2px solid var(--water); border-radius: 0;
+  background: var(--paper); color: var(--ink); font: inherit;
+}
+.heat-note { margin-top: .75rem; }
+.key i.swatch { background: var(--c); border: 1px solid #5E7077; forced-color-adjust: none; }
+#history .key { margin-top: 1rem; }
+.heat { width: 100%; font-size: .875rem; font-stretch: 80%; }
+.heat th { font-weight: 400; text-align: left; padding: 0; }
+
+@media (max-width: 61.99rem) {
+  .readout, .heat .span, .heat tbody tr:not(.on), .heat tbody th, .heat thead tr > :first-child,
+  .heat colgroup, #history .key { display: none; }
+  .heat { display: grid; grid-template-columns: 5rem 1fr; margin-top: 1rem; }
+  .heat caption { grid-column: 1 / 3; text-align: left; padding-bottom: .5rem; font-size: var(--label); }
+  .heat thead, .heat tbody, .heat tr, .heat th, .heat td { display: block; }
+  .heat th, .heat td { height: 1.5rem; line-height: 1.5rem; }
+  .heat .dry-spell { border-left: 6px solid var(--ink); padding-left: .4rem; font-weight: 700; }
+  .heat td {
+    position: relative; padding: 0; text-align: right;
+    border-bottom: 1px solid var(--sky);
+  }
+  .heat td::before {
+    content: ""; position: absolute; top: .25rem; bottom: .25rem;
+    --unit: calc((100% - 3rem) / 5);
+    left: calc((100% - 3rem) / 2 + min(var(--i), 0) * var(--unit));
+    width: calc(max(var(--i), -1 * var(--i)) * var(--unit));
+    background: var(--c); border: 1px solid #5E7077; forced-color-adjust: none;
+  }
+  .heat td::after {
+    content: ""; position: absolute; top: 0; bottom: -1px;
+    left: calc((100% - 3rem) / 2); border-left: 2px solid var(--ink);
+  }
+}
+
+/* Results table */
+.scroll { position: relative; overflow-x: auto; }
+.results { border-collapse: collapse; width: 100%; font-stretch: 82%; margin-bottom: 1rem; }
+.results th, .results td { padding: .5rem .6rem; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+.results thead th { vertical-align: bottom; padding: 0; border-bottom: 2px solid var(--ink); white-space: normal; min-width: 6.5rem; }
+.results th:first-child { text-align: left; padding-left: 0; }
+.results tbody th { font-weight: 650; }
+.results button {
+  width: 100%; min-height: 2.75rem; padding: .4rem .6rem; border: 0; background: none;
+  color: inherit; font: inherit; font-weight: 650; text-align: inherit; line-height: 1.2;
+}
+.results th:first-child button { padding-left: 0; }
+.results button:enabled { cursor: pointer; }
+.results button:enabled:hover { text-decoration: underline; }
+[aria-sort] button::after { content: " \2193"; }
+[aria-sort="ascending"] button::after { content: " \2191"; }
+.results button:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 61.99rem) {
+  .results th:first-child { position: sticky; left: 0; background: var(--paper); }
+}
+
+/* Method */
+.firm { display: grid; gap: 1.25rem; padding: 0; margin: 0 0 2rem; list-style: none; }
+.firm strong { display: block; font-size: 1.1875rem; }
+details { border-top: 1px solid var(--rule); }
+details:last-of-type { border-bottom: 1px solid var(--rule); }
+summary { padding: .75rem 0; min-height: 2.75rem; font-weight: 650; cursor: pointer; }
+summary:hover { color: var(--water); }
+details > :not(summary) { margin-bottom: 1rem; }
+details ul { padding-left: 1.2rem; }
+details li { margin-bottom: .5rem; }
+footer.wrap { padding-block: 2.5rem; font-size: var(--label); }
+
+@media (min-width: 48rem) {
+  :root { --pad: 2rem; }
+  .bar { justify-content: flex-start; gap: 2rem; }
+  .bar .brand { margin-right: auto; }
+  section.wrap { padding-top: 5.5rem; }
+  .picker { grid-template-columns: repeat(6, 1fr); }
+  .firm { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .odds li, .scale { grid-template-columns: 6rem minmax(0, 1fr) 4rem; }
+}
+
+@media (min-width: 62rem) {
+  :root { --pad: 3rem; --names: 4.5rem; }
+  .hero > .wrap { padding-block: 1.75rem 1.5rem; }
+  .depth { --top: 3.5rem; --h: clamp(15rem, 40vh, 24rem); }
+  .depth::before {
+    inset: 0 0 auto; width: auto; height: var(--top);
+  }
+  .depth::after { inset: calc(var(--top) - 3px) 0 auto; width: auto; height: 3px; }
+  .deep { max-width: 84rem; margin-inline: auto; padding-inline: var(--pad); display: grid; grid-template-columns: var(--names) 1fr; }
+  .normal { height: var(--top); padding: 0 .5rem .3rem 0; align-self: start; display: flex; align-items: flex-end; line-height: 1.15; }
+  .wells { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: .75rem; }
+  .wells a { display: block; height: 100%; padding: 0; }
+  .name, .amount { display: block; height: 1.5rem; line-height: 1.5rem; }
+  .amount { font-size: 1.0625rem; height: 2rem; }
+  .wells .well { display: block; height: auto; padding-top: 0; }
+  .wells .grew { border-width: 2px 0 0; }
+  .wells .well i { width: 100%; height: calc(var(--s) * var(--h)); }
+  .wells .said { display: block; padding: .35rem 0 0; }
+  .depth .key {
+    position: absolute; bottom: 0; padding: 0;
+    right: max(var(--pad), calc((100% - 84rem) / 2 + var(--pad)));
+    flex-direction: column; width: 17rem;
+  }
+  .picker { grid-template-columns: repeat(12, 1fr); }
+  .panel { scroll-margin-top: 8.5rem; }
+  .js .panel.on,
+  html:not(.js) .panel:target,
+  html:not(.js) .panels:not(:has(:target)) .on { grid-template-columns: 5fr 7fr; gap: 4rem; padding-top: 2.5rem; }
+  .balance { --h: 18rem; }
+  .balance li { font-size: 1rem; font-stretch: 80%; }
+  .split { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 3rem; }
+  .choice div { grid-template-columns: 1fr 1fr; }
+  .choice label:nth-child(even) span { margin-right: 0; }
+  .choice label:nth-child(n + 3) span { margin-top: -2px; min-height: 2.875rem; }
+  .pick { display: none; }
+  .readout { min-height: 1.75rem; margin: .75rem 0; font-size: 1.1875rem; font-weight: 650; max-width: none; }
+  .heat { table-layout: fixed; border-spacing: 1px; }
+  .heat caption { font-size: 1px; line-height: 1px; color: transparent; }
+  .heat .names { width: 5.5rem; }
+  .heat .span th { padding: 0 0 .15rem .3rem; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); font-weight: 700; white-space: nowrap; font-stretch: 72%; }
+  .heat thead tr:last-child th:not(:first-child) { font-size: 1px; color: transparent; height: 1.5rem; overflow: visible; white-space: nowrap; }
+  .heat thead tr:last-child .tick:not(:first-child) { font-size: .875rem; color: var(--ink); }
+  .heat tbody th { font-size: 1rem; }
+  .heat td {
+    height: 1.75rem; padding: 0; text-align: center; background: var(--c);
+    font-size: 1px; color: transparent; overflow: hidden; forced-color-adjust: none;
+  }
+  .heat td::after { font-size: 1rem; line-height: 1; color: var(--paper); }
+  .heat .d3::after, .heat .d2::after { content: "\2212" / ""; }
+  .heat .w3::after, .heat .w2::after { content: "+" / ""; }
+  .heat td:hover, .heat td:focus { outline: 3px solid var(--ink); outline-offset: 0; }
+}
+
+@media (min-width: 62rem) and (max-width: 79.99rem) {
+  .wells { column-gap: .5rem; }
+  .wells .name { font-stretch: 68%; }
+}
+
+@media (prefers-reduced-motion: reduce) { .track i { transition: none; } }
+
+@media print {
+  .bar, .skip, .picker, .choice, .pick, .readout { display: none !important; }
+  section.wrap { padding-top: 2rem; }
+  .owed, .grew, .back, .plus, .track i, .heat td, .key i, .depth::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  li, tr, .panel { break-inside: avoid; }
+  .scroll { overflow: visible; }
+  .results { font-size: .75rem; }
+  .results thead th { min-width: 0; }
+}
 </style>
 </head>
 <body>
-<main>
-<h1>Rain Debt</h1>
-<p class="question">Morocco declared its seven-year drought over in January 2026. How much rainfall deficit built up in 12 farming areas since September 2018, how much did 2025/26 repay, and how long could full repayment take?</p>
-<h2>Answer</h2>
-<p class="answer">From September 2018 to August 2025, a rainfall deficit built up in all 12 areas, from 105 mm in Tafilalet to 1,114 mm in Loukkos. The 2025/26 season was wetter than normal in 11 of 12 areas and repaid a median of 26% of the debt, but all 12 areas still owe rain. If future years resemble the past, 10 of 12 areas have still not repaid after 30 years in more than half of the simulations, which are scenarios and not forecasts.</p>
-<dl class="numbers"><div><dt>of normal rain missing before 2025/26 (median area)</dt><dd>18 months</dd></div><div><dt>of the debt repaid by 2025/26 (median area)</dt><dd>26%</dd></div><div><dt>areas still in rain debt after 2025/26</dt><dd>12 of 12</dd></div><div><dt>areas repay within 30 years in at least half of simulations</dt><dd>2 of 12</dd></div></dl>
-<h2>Figures</h2>
-<figure><div class="scroll" role="region" aria-label="Figure 1" tabindex="0"><img src="figures/debt_ledger.png" alt="All 12 farming areas still owe rain after 2025/26. Twelve small bar charts of the rain balance of each area. The debt still owed ranges from 81 mm in Tafilalet to 785 mm in Loukkos."></div><figcaption>Bars going down mean a growing debt. A last bar shorter than the one before it means that part of the debt was repaid.</figcaption></figure><figure><div class="scroll" role="region" aria-label="Figure 2" tabindex="0"><img src="figures/repaid_share.png" alt="2025/26 repaid at most 40% of any area&#x27;s rain debt, and the debt grew in Moulouya. Horizontal bars of the debt and the share repaid by area: Gharb 40%, Haouz 39%, Tadla 35%, Loukkos 30%, Doukkala 29%, Saiss 27%, Chaouia 25%, Zaer 23%, Tafilalet 23%, Abda 22%, Souss 10%, Moulouya −6%."></div><figcaption>The full bar is the debt before the wet season. The percentage is the share repaid; a negative share means that the debt grew.</figcaption></figure><figure><div class="scroll" role="region" aria-label="Figure 3" tabindex="0"><img src="figures/drought_heatmap.png" alt="From 2018/19 to 2024/25, rain was below the area&#x27;s median in 67 of 84 cases. Grid of coloured cells, one row per area and one column per year, brown for dry and blue-green for wet. Since 2018/19, the driest year on average was 2021/22 and the wettest 2025/26."></div><figcaption>Each row is compared with its own history, so a dry year in a wet area and a dry year in a dry area have similar colours.</figcaption></figure><figure><div class="scroll" role="region" aria-label="Figure 4" tabindex="0"><img src="figures/repayment_odds.png" alt="Only 2 of 12 areas repay their debt within 30 years in at least half of simulations. Four panels of horizontal bars, one per time limit. Share of simulations repaid within 30 years: Tafilalet 71%, Gharb 52%, Saiss 48%, Haouz 46%, Chaouia 44%, Zaer 44%, Loukkos 37%, Tadla 36%, Doukkala 28%, Abda 26%, Souss 20%, Moulouya &lt;1%."></div><figcaption>The simulations redraw past years at random. They show what could happen if the future resembles the past.</figcaption></figure>
-<h2>All areas</h2>
-<div class="scroll" role="region" aria-labelledby="table-title" tabindex="0"><table><caption id="table-title">Rain debt and repayment by area</caption><thead><tr><th scope="col">Area</th><th scope="col">Normal rain (mm a year)</th><th scope="col">Debt before 2025/26 (mm)</th><th scope="col">Debt (months of normal rain)</th><th scope="col">Debt (m³ per hectare)</th><th scope="col">2025/26 compared with normal (mm)</th><th scope="col">Share repaid</th><th scope="col">Still owed (mm)</th><th scope="col">Repaid within 30 years</th><th scope="col">Half of simulations repaid after</th></tr></thead><tbody><tr><th scope="row">Loukkos</th><td>751</td><td>1,114</td><td>17.8</td><td>11,144</td><td>330</td><td>30%</td><td>785</td><td>37%</td><td>more than 30 years</td></tr><tr><th scope="row">Gharb</th><td>455</td><td>506</td><td>13.3</td><td>5,055</td><td>201</td><td>40%</td><td>305</td><td>52%</td><td>25 years</td></tr><tr><th scope="row">Zaer</th><td>451</td><td>566</td><td>15.1</td><td>5,663</td><td>132</td><td>23%</td><td>434</td><td>44%</td><td>more than 30 years</td></tr><tr><th scope="row">Saiss</th><td>480</td><td>512</td><td>12.8</td><td>5,116</td><td>140</td><td>27%</td><td>372</td><td>48%</td><td>more than 30 years</td></tr><tr><th scope="row">Chaouia</th><td>319</td><td>509</td><td>19.2</td><td>5,093</td><td>126</td><td>25%</td><td>383</td><td>44%</td><td>more than 30 years</td></tr><tr><th scope="row">Doukkala</th><td>258</td><td>581</td><td>27.1</td><td>5,813</td><td>166</td><td>29%</td><td>415</td><td>28%</td><td>more than 30 years</td></tr><tr><th scope="row">Abda</th><td>252</td><td>663</td><td>31.5</td><td>6,630</td><td>146</td><td>22%</td><td>517</td><td>26%</td><td>more than 30 years</td></tr><tr><th scope="row">Tadla</th><td>537</td><td>741</td><td>16.6</td><td>7,406</td><td>257</td><td>35%</td><td>484</td><td>36%</td><td>more than 30 years</td></tr><tr><th scope="row">Haouz</th><td>270</td><td>425</td><td>18.9</td><td>4,252</td><td>167</td><td>39%</td><td>258</td><td>46%</td><td>more than 30 years</td></tr><tr><th scope="row">Souss</th><td>254</td><td>650</td><td>30.8</td><td>6,505</td><td>65</td><td>10%</td><td>585</td><td>20%</td><td>more than 30 years</td></tr><tr><th scope="row">Moulouya</th><td>348</td><td>711</td><td>24.5</td><td>7,107</td><td>−46</td><td>−6%</td><td>757</td><td>&lt;1%</td><td>more than 30 years</td></tr><tr><th scope="row">Tafilalet</th><td>116</td><td>105</td><td>10.9</td><td>1,049</td><td>24</td><td>23%</td><td>81</td><td>71%</td><td>9 years</td></tr></tbody></table></div>
-<h2>Trends</h2>
-<p>Annual rain shows no clear evidence of a trend in any of the 12 areas since 1981/82. Water demand (reference evapotranspiration) is increasing in 6 of 12 areas and decreasing in Abda (adjusted p-value below 0.05). The temperature grid cell of Abda probably includes sea, so its result is uncertain.</p>
-<h2>Method</h2>
+<a class="skip" href="#content">Skip to content</a>
+<nav class="bar" aria-label="Sections">
+<a class="brand" href="#top">Rain Debt</a>
+<a href="#areas">Areas</a>
+<a href="#repayment">Repayment</a>
+<a href="#history">History</a>
+<a href="#method">Method</a>
+</nav>
+<main id="content" tabindex="-1">
+<header class="hero" id="top">
+<div class="wrap">
+<h1><span>The drought ended.</span> <span>The rain debt didn’t.</span></h1>
+<p class="lead">In a typical (median) area, the 2025/26 season repaid 26% of the missing rain; all 12 farming areas still owe rain.</p>
+<p>Rain debt is the rain an area has missed since September 2018, compared with its normal rain. One millimetre (mm) is one litre on each square metre.</p>
+</div>
+<div class="depth"><div class="deep"><p class="normal">Normal rain</p><ol class="wells" aria-label="Rain still owed by area after 2025/26, largest first"><li><a href="#area=loukkos" data-area="loukkos"><span class="name">Loukkos</span> <span class="amount">785 mm<span class="hide"> still owed. Debt before 2025/26: 1,114 mm. </span></span><span class="well"><i class="owed" style="--s:0.7042"></i><i class="back" style="--s:0.2958"></i></span><span class="said">30% repaid</span></a></li><li><a href="#area=moulouya" data-area="moulouya"><span class="name">Moulouya</span> <span class="amount">757 mm<span class="hide"> still owed. Debt before 2025/26: 711 mm. </span></span><span class="well"><i class="owed" style="--s:0.6377"></i><i class="grew" style="--s:0.0411"></i></span><span class="said">Debt grew by 46 mm</span></a></li><li><a href="#area=souss" data-area="souss"><span class="name">Souss</span> <span class="amount">585 mm<span class="hide"> still owed. Debt before 2025/26: 650 mm. </span></span><span class="well"><i class="owed" style="--s:0.5251"></i><i class="back" style="--s:0.0586"></i></span><span class="said">10% repaid</span></a></li><li><a href="#area=abda" data-area="abda"><span class="name">Abda</span> <span class="amount">517 mm<span class="hide"> still owed. Debt before 2025/26: 663 mm. </span></span><span class="well"><i class="owed" style="--s:0.4642"></i><i class="back" style="--s:0.1307"></i></span><span class="said">22% repaid</span></a></li><li><a href="#area=tadla" data-area="tadla"><span class="name">Tadla</span> <span class="amount">484 mm<span class="hide"> still owed. Debt before 2025/26: 741 mm. </span></span><span class="well"><i class="owed" style="--s:0.4343"></i><i class="back" style="--s:0.2302"></i></span><span class="said">35% repaid</span></a></li><li><a href="#area=zaer" data-area="zaer"><span class="name">Zaer</span> <span class="amount">434 mm<span class="hide"> still owed. Debt before 2025/26: 566 mm. </span></span><span class="well"><i class="owed" style="--s:0.3899"></i><i class="back" style="--s:0.1183"></i></span><span class="said">23% repaid</span></a></li><li><a href="#area=doukkala" data-area="doukkala"><span class="name">Doukkala</span> <span class="amount">415 mm<span class="hide"> still owed. Debt before 2025/26: 581 mm. </span></span><span class="well"><i class="owed" style="--s:0.3724"></i><i class="back" style="--s:0.1492"></i></span><span class="said">29% repaid</span></a></li><li><a href="#area=chaouia" data-area="chaouia"><span class="name">Chaouia</span> <span class="amount">383 mm<span class="hide"> still owed. Debt before 2025/26: 509 mm. </span></span><span class="well"><i class="owed" style="--s:0.3441"></i><i class="back" style="--s:0.1129"></i></span><span class="said">25% repaid</span></a></li><li><a href="#area=saiss" data-area="saiss"><span class="name">Saiss</span> <span class="amount">372 mm<span class="hide"> still owed. Debt before 2025/26: 512 mm. </span></span><span class="well"><i class="owed" style="--s:0.3339"></i><i class="back" style="--s:0.1253"></i></span><span class="said">27% repaid</span></a></li><li><a href="#area=gharb" data-area="gharb"><span class="name">Gharb</span> <span class="amount">305 mm<span class="hide"> still owed. Debt before 2025/26: 506 mm. </span></span><span class="well"><i class="owed" style="--s:0.2735"></i><i class="back" style="--s:0.1801"></i></span><span class="said">40% repaid</span></a></li><li><a href="#area=haouz" data-area="haouz"><span class="name">Haouz</span> <span class="amount">258 mm<span class="hide"> still owed. Debt before 2025/26: 425 mm. </span></span><span class="well"><i class="owed" style="--s:0.2315"></i><i class="back" style="--s:0.1500"></i></span><span class="said">39% repaid</span></a></li><li><a href="#area=tafilalet" data-area="tafilalet"><span class="name">Tafilalet</span> <span class="amount">81 mm<span class="hide"> still owed. Debt before 2025/26: 105 mm. </span></span><span class="well"><i class="owed" style="--s:0.0728"></i><i class="back" style="--s:0.0213"></i></span><span class="said">23% repaid</span></a></li></ol></div><ul class="key" aria-label="Key"><li><i class="owed"></i>Still owed (amount shown)</li><li><i class="back"></i>Repaid in 2025/26</li><li><i class="grew"></i>Debt added in 2025/26</li></ul></div>
+</header>
+
+<section class="wrap" id="areas" aria-labelledby="areas-title">
+<h2 id="areas-title">Explore one area</h2>
+<ol class="picker" aria-label="Choose an area"><li><a href="#area=loukkos" data-area="loukkos" aria-current="true">Loukkos</a></li><li><a href="#area=moulouya" data-area="moulouya">Moulouya</a></li><li><a href="#area=souss" data-area="souss">Souss</a></li><li><a href="#area=abda" data-area="abda">Abda</a></li><li><a href="#area=tadla" data-area="tadla">Tadla</a></li><li><a href="#area=zaer" data-area="zaer">Zaer</a></li><li><a href="#area=doukkala" data-area="doukkala">Doukkala</a></li><li><a href="#area=chaouia" data-area="chaouia">Chaouia</a></li><li><a href="#area=saiss" data-area="saiss">Saiss</a></li><li><a href="#area=gharb" data-area="gharb">Gharb</a></li><li><a href="#area=haouz" data-area="haouz">Haouz</a></li><li><a href="#area=tafilalet" data-area="tafilalet">Tafilalet</a></li></ol><div class="panels"><article class="panel on" id="area=loukkos" data-panel="loukkos"><div><h3 tabindex="-1">Loukkos</h3><p class="summary">Between 2018/19 and 2024/25, Loukkos missed 1,114 mm of rain, as much as it normally gets in 18 months. 2025/26 repaid 30% of that, so 785 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>751 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>1,114 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>30%</dd></div><div><dt>Still owed</dt><dd>785 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2023/24: 1,126 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1658"></i><b>−187</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2287"></i><b>−258</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3490"></i><b>−393</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6638"></i><b>−747</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9357"></i><b>−1,054</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−1,126</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9896"></i><b>−1,114</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6969"></i><i class="back" style="--s:0.2928"></i><b>−785</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=moulouya" data-panel="moulouya"><div><h3 tabindex="-1">Moulouya</h3><p class="summary">Between 2018/19 and 2024/25, Moulouya missed 711 mm of rain, as much as it normally gets in 24 months. 2025/26 was drier than normal, so the debt grew to 757 mm.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>348 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>711 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>Nothing, the debt grew</dd></div><div><dt>Still owed</dt><dd>757 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2025/26: 757 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1049"></i><b>−79</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0875"></i><b>−66</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2073"></i><b>−157</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3132"></i><b>−237</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5917"></i><b>−448</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8082"></i><b>−611</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9394"></i><b>−711</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9394"></i><i class="grew" style="--s:0.0606"></i><b>−757</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=souss" data-panel="souss"><div><h3 tabindex="-1">Souss</h3><p class="summary">Between 2018/19 and 2024/25, Souss missed 650 mm of rain, as much as it normally gets in 31 months. 2025/26 repaid 10% of that, so 585 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>254 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>650 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>10%</dd></div><div><dt>Still owed</dt><dd>585 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 650 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1718"></i><b>−112</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3730"></i><b>−243</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.4043"></i><b>−263</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5828"></i><b>−379</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6592"></i><b>−429</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8427"></i><b>−548</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−650</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8997"></i><i class="back" style="--s:0.1003"></i><b>−585</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=abda" data-panel="abda"><div><h3 tabindex="-1">Abda</h3><p class="summary">Between 2018/19 and 2024/25, Abda missed 663 mm of rain, as much as it normally gets in 32 months. 2025/26 repaid 22% of that, so 517 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>252 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>663 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>22%</dd></div><div><dt>Still owed</dt><dd>517 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 663 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1045"></i><b>−69</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3113"></i><b>−206</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3550"></i><b>−235</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6046"></i><b>−401</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7718"></i><b>−512</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8895"></i><b>−590</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−663</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7803"></i><i class="back" style="--s:0.2197"></i><b>−517</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=tadla" data-panel="tadla"><div><h3 tabindex="-1">Tadla</h3><p class="summary">Between 2018/19 and 2024/25, Tadla missed 741 mm of rain, as much as it normally gets in 17 months. 2025/26 repaid 35% of that, so 484 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>537 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>741 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>35%</dd></div><div><dt>Still owed</dt><dd>484 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 741 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0192"></i><b>−14</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1439"></i><b>−107</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2179"></i><b>−161</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.4970"></i><b>−368</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6279"></i><b>−465</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8813"></i><b>−653</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−741</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6535"></i><i class="back" style="--s:0.3465"></i><b>−484</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=zaer" data-panel="zaer"><div><h3 tabindex="-1">Zaer</h3><p class="summary">Between 2018/19 and 2024/25, Zaer missed 566 mm of rain, as much as it normally gets in 15 months. 2025/26 repaid 23% of that, so 434 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>451 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>566 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>23%</dd></div><div><dt>Still owed</dt><dd>434 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 566 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0863"></i><b>−49</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3093"></i><b>−175</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3490"></i><b>−198</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5244"></i><b>−297</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7461"></i><b>−423</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9077"></i><b>−514</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−566</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7672"></i><i class="back" style="--s:0.2328"></i><b>−434</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=doukkala" data-panel="doukkala"><div><h3 tabindex="-1">Doukkala</h3><p class="summary">Between 2018/19 and 2024/25, Doukkala missed 581 mm of rain, as much as it normally gets in 27 months. 2025/26 repaid 29% of that, so 415 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>258 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>581 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>29%</dd></div><div><dt>Still owed</dt><dd>415 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 581 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0790"></i><b>−46</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2939"></i><b>−171</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3520"></i><b>−205</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6182"></i><b>−359</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7846"></i><b>−456</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8949"></i><b>−520</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−581</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7139"></i><i class="back" style="--s:0.2861"></i><b>−415</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=chaouia" data-panel="chaouia"><div><h3 tabindex="-1">Chaouia</h3><p class="summary">Between 2018/19 and 2024/25, Chaouia missed 509 mm of rain, as much as it normally gets in 19 months. 2025/26 repaid 25% of that, so 383 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>319 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>509 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>25%</dd></div><div><dt>Still owed</dt><dd>383 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 509 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0430"></i><b>−22</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3678"></i><b>−187</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3712"></i><b>−189</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5807"></i><b>−296</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7461"></i><b>−380</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9267"></i><b>−472</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−509</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7530"></i><i class="back" style="--s:0.2470"></i><b>−383</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=saiss" data-panel="saiss"><div><h3 tabindex="-1">Saiss</h3><p class="summary">Between 2018/19 and 2024/25, Saiss missed 512 mm of rain, as much as it normally gets in 13 months. 2025/26 repaid 27% of that, so 372 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>480 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>512 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>27%</dd></div><div><dt>Still owed</dt><dd>372 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 512 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0778"></i><b>−40</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2406"></i><b>−123</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2506"></i><b>−128</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5428"></i><b>−278</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7602"></i><b>−389</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9275"></i><b>−475</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−512</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7272"></i><i class="back" style="--s:0.2728"></i><b>−372</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=gharb" data-panel="gharb"><div><h3 tabindex="-1">Gharb</h3><p class="summary">Between 2018/19 and 2024/25, Gharb missed 506 mm of rain, as much as it normally gets in 13 months. 2025/26 repaid 40% of that, so 305 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>455 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>506 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>40%</dd></div><div><dt>Still owed</dt><dd>305 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 506 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0084"></i><b>−4</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1755"></i><b>−89</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1533"></i><b>−77</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.4606"></i><b>−233</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7875"></i><b>−398</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9336"></i><b>−472</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−506</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.6029"></i><i class="back" style="--s:0.3971"></i><b>−305</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=haouz" data-panel="haouz"><div><h3 tabindex="-1">Haouz</h3><p class="summary">Between 2018/19 and 2024/25, Haouz missed 425 mm of rain, as much as it normally gets in 19 months. 2025/26 repaid 39% of that, so 258 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>270 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>425 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>39%</dd></div><div><dt>Still owed</dt><dd>258 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2024/25: 425 mm</h4><ol class="balance" style="--up:0.0298;--down:0.9702"><li><span>2018/<wbr>19</span><div class="up"><b>13</b><i class="plus" style="--s:0.0298"></i></div><div class="down"></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1232"></i><b>−54</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.1983"></i><b>−87</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.4533"></i><b>−199</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5757"></i><b>−252</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.8592"></i><b>−377</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.9702"></i><b>−425</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5887"></i><i class="back" style="--s:0.3815"></i><b>−258</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article><article class="panel" id="area=tafilalet" data-panel="tafilalet"><div><h3 tabindex="-1">Tafilalet</h3><p class="summary">Between 2018/19 and 2024/25, Tafilalet missed 105 mm of rain, as much as it normally gets in 11 months. 2025/26 repaid 23% of that, so 81 mm is still owed.</p><dl class="facts"><div><dt>Normal rain in a year</dt><dd>116 mm</dd></div><div><dt>Debt before 2025/26</dt><dd>105 mm</dd></div><div><dt>Share repaid in 2025/26</dt><dd>23%</dd></div><div><dt>Still owed</dt><dd>81 mm</dd></div></dl></div><div><h4>The debt was deepest at the end of 2023/24: 206 mm</h4><ol class="balance flat" style="--up:0.0000;--down:1.0000"><li><span>2018/<wbr>19</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.0298"></i><b>−6</b></div></li><li><span>2019/<wbr>20</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.2509"></i><b>−52</b></div></li><li><span>2020/<wbr>21</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.4983"></i><b>−103</b></div></li><li><span>2021/<wbr>22</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5752"></i><b>−118</b></div></li><li><span>2022/<wbr>23</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.7007"></i><b>−144</b></div></li><li><span>2023/<wbr>24</span><div class="up"></div><div class="down"><i class="owed" style="--s:1.0000"></i><b>−206</b></div></li><li><span>2024/<wbr>25</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.5092"></i><b>−105</b></div></li><li><span>2025/<wbr>26</span><div class="up"></div><div class="down"><i class="owed" style="--s:0.3938"></i><i class="back" style="--s:0.1154"></i><b>−81</b></div></li></ol><p class="note chart-note">Running balance at the end of each year, in mm. Below the line is debt. Hollow means repaid and dark brown means added. Each area has its own scale.</p></div></article></div>
+</section>
+
+<section class="wrap" id="repayment" aria-labelledby="repayment-title">
+<h2 id="repayment-title">How long could repayment take?</h2>
+<div class="split"><div><fieldset class="choice needs-js"><legend>Repaid within</legend><div><label><input type="radio" name="period" value="5"><span>5 years</span></label><label><input type="radio" name="period" value="10"><span>10 years</span></label><label><input type="radio" name="period" value="20"><span>20 years</span></label><label><input type="radio" name="period" value="30" checked><span>30 years</span></label></div></fieldset><p class="caution">These are scenarios, not forecasts. They replay past years at random.</p></div><div><h3 id="odds-title">Only 2 of 12 areas repay their debt within 30 years in at least half of simulations</h3><p class="scale" aria-hidden="true"><span>Half (50%)</span></p><ol class="odds" aria-label="Share of simulations in which the debt is repaid, highest first"><li data-odds="tafilalet">Tafilalet<span class="track"><i style="--s:0.7104"></i></span><b>71%</b></li><li data-odds="gharb">Gharb<span class="track"><i style="--s:0.5236"></i></span><b>52%</b></li><li data-odds="saiss">Saiss<span class="track"><i style="--s:0.4750"></i></span><b>48%</b></li><li data-odds="haouz">Haouz<span class="track"><i style="--s:0.4562"></i></span><b>46%</b></li><li data-odds="chaouia">Chaouia<span class="track"><i style="--s:0.4419"></i></span><b>44%</b></li><li data-odds="zaer">Zaer<span class="track"><i style="--s:0.4391"></i></span><b>44%</b></li><li data-odds="loukkos">Loukkos<span class="track"><i style="--s:0.3712"></i></span><b>37%</b></li><li data-odds="tadla">Tadla<span class="track"><i style="--s:0.3596"></i></span><b>36%</b></li><li data-odds="doukkala">Doukkala<span class="track"><i style="--s:0.2792"></i></span><b>28%</b></li><li data-odds="abda">Abda<span class="track"><i style="--s:0.2571"></i></span><b>26%</b></li><li data-odds="souss">Souss<span class="track"><i style="--s:0.1974"></i></span><b>20%</b></li><li data-odds="moulouya">Moulouya<span class="track"><i style="--s:0.0010"></i></span><b><1%</b></li></ol></div></div>
+</section>
+
+<section class="wrap" id="history" aria-labelledby="history-title">
+<h2 id="history-title">45 years of rain</h2>
+<h3>From 2018/19 to 2024/25, rain was below the area’s median in 67 of 84 cases</h3><p class="heat-note">Each area is compared only with its own history. An index of 0 is its middle year, below 0 is drier and above 0 is wetter.</p><p class="pick needs-js"><label for="history-area">Area</label><select id="history-area"><option value="loukkos">Loukkos</option><option value="moulouya">Moulouya</option><option value="souss">Souss</option><option value="abda">Abda</option><option value="tadla">Tadla</option><option value="zaer">Zaer</option><option value="doukkala">Doukkala</option><option value="chaouia">Chaouia</option><option value="saiss">Saiss</option><option value="gharb">Gharb</option><option value="haouz">Haouz</option><option value="tafilalet">Tafilalet</option></select></p><p class="readout needs-js">Point at a year, or press Tab and use the arrow keys, to read it here.</p><table class="heat"><caption>Rain index by area and year. The declared drought, 2018/19 to 2024/25, is marked.</caption><colgroup><col class="names"><col span="45"></colgroup><thead><tr class="span"><td colspan="38"></td><th colspan="7" scope="colgroup">Declared drought</th><td colspan="1"></td></tr><tr><th class="corner" scope="col">Area</th><th scope="col" class="tick">1981/82</th><th scope="col">1982/83</th><th scope="col">1983/84</th><th scope="col">1984/85</th><th scope="col">1985/86</th><th scope="col" class="tick">1986/87</th><th scope="col">1987/88</th><th scope="col">1988/89</th><th scope="col">1989/90</th><th scope="col">1990/91</th><th scope="col" class="tick">1991/92</th><th scope="col">1992/93</th><th scope="col">1993/94</th><th scope="col">1994/95</th><th scope="col">1995/96</th><th scope="col" class="tick">1996/97</th><th scope="col">1997/98</th><th scope="col">1998/99</th><th scope="col">1999/00</th><th scope="col">2000/01</th><th scope="col" class="tick">2001/02</th><th scope="col">2002/03</th><th scope="col">2003/04</th><th scope="col">2004/05</th><th scope="col">2005/06</th><th scope="col" class="tick">2006/07</th><th scope="col">2007/08</th><th scope="col">2008/09</th><th scope="col">2009/10</th><th scope="col">2010/11</th><th scope="col" class="tick">2011/12</th><th scope="col">2012/13</th><th scope="col">2013/14</th><th scope="col">2014/15</th><th scope="col">2015/16</th><th scope="col" class="tick">2016/17</th><th scope="col">2017/18</th><th scope="col" class="dry-spell">2018/19</th><th scope="col" class="dry-spell">2019/20</th><th scope="col" class="dry-spell">2020/21</th><th scope="col" class="tick dry-spell">2021/22</th><th scope="col" class="dry-spell">2022/23</th><th scope="col" class="dry-spell">2023/24</th><th scope="col" class="dry-spell">2024/25</th><th scope="col">2025/26</th></tr></thead><tbody><tr data-row="loukkos" class=on><th scope="row">Loukkos</th><td class="m0" style="--i:0.11">0.1</td><td class="d1" style="--i:-0.73">−0.7</td><td class="w2" style="--i:1.06">1.1</td><td class="m0" style="--i:0.17">0.2</td><td class="m0" style="--i:0.28">0.3</td><td class="m0" style="--i:-0.22">−0.2</td><td class="m0" style="--i:0.34">0.3</td><td class="d1" style="--i:-0.52">−0.5</td><td class="w1" style="--i:0.46">0.5</td><td class="w1" style="--i:0.52">0.5</td><td class="d1" style="--i:-0.59">−0.6</td><td class="m0" style="--i:-0.34">−0.3</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w3" style="--i:1.82">1.8</td><td class="w2" style="--i:1.16">1.2</td><td class="w1" style="--i:0.8">0.8</td><td class="d2" style="--i:-1.41">−1.4</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:-0.17">−0.2</td><td class="w1" style="--i:0.73">0.7</td><td class="w2" style="--i:0.96">1.0</td><td class="d3" style="--i:-2.24">−2.2</td><td class="m0" style="--i:0.4">0.4</td><td class="d2" style="--i:-1.06">−1.1</td><td class="d1" style="--i:-0.88">−0.9</td><td class="w1" style="--i:0.88">0.9</td><td class="w3" style="--i:2.24">2.2</td><td class="w2" style="--i:1.41">1.4</td><td class="d2" style="--i:-0.96">−1.0</td><td class="w3" style="--i:1.58">1.6</td><td class="d1" style="--i:-0.66">−0.7</td><td class="m0" style="--i:-0.28">−0.3</td><td class="d2" style="--i:-1.16">−1.2</td><td class="m0" style="--i:-0.11">−0.1</td><td class="w1" style="--i:0.66">0.7</td><td class="d1" style="--i:-0.8">−0.8</td><td class="m0" style="--i:0.06">0.1</td><td class="d1" style="--i:-0.46">−0.5</td><td class="d3" style="--i:-1.58">−1.6</td><td class="d2" style="--i:-1.28">−1.3</td><td class="m0" style="--i:0">0.0</td><td class="m0" style="--i:0.22">0.2</td><td class="w2" style="--i:1.28">1.3</td></tr><tr data-row="moulouya"><th scope="row">Moulouya</th><td class="d2" style="--i:-1.06">−1.1</td><td class="d2" style="--i:-1.41">−1.4</td><td class="d1" style="--i:-0.52">−0.5</td><td class="m0" style="--i:-0.22">−0.2</td><td class="w2" style="--i:0.96">1.0</td><td class="w2" style="--i:1.28">1.3</td><td class="m0" style="--i:-0.4">−0.4</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d1" style="--i:-0.8">−0.8</td><td class="m0" style="--i:0.34">0.3</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:-0.17">−0.2</td><td class="m0" style="--i:0.11">0.1</td><td class="w2" style="--i:1.16">1.2</td><td class="w1" style="--i:0.88">0.9</td><td class="m0" style="--i:-0.34">−0.3</td><td class="m0" style="--i:0.06">0.1</td><td class="m0" style="--i:0.22">0.2</td><td class="d2" style="--i:-1.16">−1.2</td><td class="d1" style="--i:-0.59">−0.6</td><td class="w1" style="--i:0.8">0.8</td><td class="w1" style="--i:0.73">0.7</td><td class="w3" style="--i:2.24">2.2</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:-0.11">−0.1</td><td class="m0" style="--i:-0.28">−0.3</td><td class="w2" style="--i:1.06">1.1</td><td class="w3" style="--i:1.82">1.8</td><td class="w3" style="--i:1.58">1.6</td><td class="m0" style="--i:0.28">0.3</td><td class="m0" style="--i:0.17">0.2</td><td class="w2" style="--i:1.41">1.4</td><td class="w1" style="--i:0.52">0.5</td><td class="w1" style="--i:0.66">0.7</td><td class="d1" style="--i:-0.88">−0.9</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:0.4">0.4</td><td class="d1" style="--i:-0.66">−0.7</td><td class="w1" style="--i:0.46">0.5</td><td class="d2" style="--i:-0.96">−1.0</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d3" style="--i:-2.24">−2.2</td><td class="d3" style="--i:-1.82">−1.8</td><td class="d2" style="--i:-1.28">−1.3</td><td class="m0" style="--i:0">0.0</td></tr><tr data-row="souss"><th scope="row">Souss</th><td class="m0" style="--i:0">0.0</td><td class="d1" style="--i:-0.73">−0.7</td><td class="m0" style="--i:0.17">0.2</td><td class="w1" style="--i:0.52">0.5</td><td class="w1" style="--i:0.46">0.5</td><td class="d1" style="--i:-0.59">−0.6</td><td class="w2" style="--i:1.16">1.2</td><td class="w1" style="--i:0.73">0.7</td><td class="w1" style="--i:0.66">0.7</td><td class="w1" style="--i:0.8">0.8</td><td class="m0" style="--i:0.22">0.2</td><td class="m0" style="--i:-0.22">−0.2</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d2" style="--i:-0.96">−1.0</td><td class="w3" style="--i:2.24">2.2</td><td class="w2" style="--i:1.06">1.1</td><td class="w2" style="--i:1.28">1.3</td><td class="d2" style="--i:-1.28">−1.3</td><td class="d1" style="--i:-0.46">−0.5</td><td class="d1" style="--i:-0.52">−0.5</td><td class="m0" style="--i:-0.11">−0.1</td><td class="m0" style="--i:-0.17">−0.2</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:-0.34">−0.3</td><td class="m0" style="--i:0.34">0.3</td><td class="d1" style="--i:-0.88">−0.9</td><td class="d3" style="--i:-1.82">−1.8</td><td class="m0" style="--i:0.4">0.4</td><td class="w3" style="--i:1.82">1.8</td><td class="w3" style="--i:1.58">1.6</td><td class="d3" style="--i:-2.24">−2.2</td><td class="w2" style="--i:1.41">1.4</td><td class="d1" style="--i:-0.66">−0.7</td><td class="w2" style="--i:0.96">1.0</td><td class="m0" style="--i:-0.4">−0.4</td><td class="m0" style="--i:0.28">0.3</td><td class="m0" style="--i:0.11">0.1</td><td class="d2" style="--i:-1.06">−1.1</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:0.06">0.1</td><td class="d2" style="--i:-1.16">−1.2</td><td class="m0" style="--i:-0.28">−0.3</td><td class="d2" style="--i:-1.41">−1.4</td><td class="d1" style="--i:-0.8">−0.8</td><td class="w1" style="--i:0.88">0.9</td></tr><tr data-row="abda"><th scope="row">Abda</th><td class="m0" style="--i:-0.34">−0.3</td><td class="d1" style="--i:-0.66">−0.7</td><td class="m0" style="--i:0.06">0.1</td><td class="w1" style="--i:0.73">0.7</td><td class="m0" style="--i:-0.11">−0.1</td><td class="d1" style="--i:-0.88">−0.9</td><td class="w2" style="--i:1.16">1.2</td><td class="w2" style="--i:0.96">1.0</td><td class="w1" style="--i:0.88">0.9</td><td class="m0" style="--i:0.11">0.1</td><td class="d1" style="--i:-0.8">−0.8</td><td class="d2" style="--i:-0.96">−1.0</td><td class="m0" style="--i:0">0.0</td><td class="d2" style="--i:-1.41">−1.4</td><td class="w3" style="--i:2.24">2.2</td><td class="w3" style="--i:1.82">1.8</td><td class="w1" style="--i:0.46">0.5</td><td class="d2" style="--i:-1.16">−1.2</td><td class="m0" style="--i:-0.17">−0.2</td><td class="m0" style="--i:-0.22">−0.2</td><td class="m0" style="--i:0.4">0.4</td><td class="m0" style="--i:0.34">0.3</td><td class="w1" style="--i:0.52">0.5</td><td class="d1" style="--i:-0.59">−0.6</td><td class="w1" style="--i:0.66">0.7</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d2" style="--i:-1.28">−1.3</td><td class="w2" style="--i:1.06">1.1</td><td class="w3" style="--i:1.58">1.6</td><td class="w2" style="--i:1.28">1.3</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w1" style="--i:0.8">0.8</td><td class="d1" style="--i:-0.52">−0.5</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:0.28">0.3</td><td class="m0" style="--i:0.17">0.2</td><td class="m0" style="--i:0.22">0.2</td><td class="m0" style="--i:-0.28">−0.3</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d3" style="--i:-2.24">−2.2</td><td class="d2" style="--i:-1.06">−1.1</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w2" style="--i:1.41">1.4</td></tr><tr data-row="tadla"><th scope="row">Tadla</th><td class="w1" style="--i:0.46">0.5</td><td class="d2" style="--i:-1.41">−1.4</td><td class="m0" style="--i:-0.34">−0.3</td><td class="m0" style="--i:0.17">0.2</td><td class="w1" style="--i:0.8">0.8</td><td class="m0" style="--i:0">0.0</td><td class="m0" style="--i:0.34">0.3</td><td class="w1" style="--i:0.66">0.7</td><td class="m0" style="--i:0.4">0.4</td><td class="w1" style="--i:0.73">0.7</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d1" style="--i:-0.8">−0.8</td><td class="m0" style="--i:0.22">0.2</td><td class="d2" style="--i:-0.96">−1.0</td><td class="w3" style="--i:2.24">2.2</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:0.28">0.3</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d2" style="--i:-1.16">−1.2</td><td class="d2" style="--i:-1.06">−1.1</td><td class="m0" style="--i:-0.22">−0.2</td><td class="m0" style="--i:0.11">0.1</td><td class="w2" style="--i:1.06">1.1</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w1" style="--i:0.52">0.5</td><td class="d1" style="--i:-0.88">−0.9</td><td class="d2" style="--i:-1.28">−1.3</td><td class="w3" style="--i:1.58">1.6</td><td class="w2" style="--i:1.16">1.2</td><td class="w2" style="--i:0.96">1.0</td><td class="m0" style="--i:-0.28">−0.3</td><td class="w1" style="--i:0.88">0.9</td><td class="m0" style="--i:-0.17">−0.2</td><td class="w2" style="--i:1.41">1.4</td><td class="d1" style="--i:-0.66">−0.7</td><td class="d1" style="--i:-0.59">−0.6</td><td class="w2" style="--i:1.28">1.3</td><td class="m0" style="--i:0.06">0.1</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:-0.11">−0.1</td><td class="d3" style="--i:-2.24">−2.2</td><td class="d1" style="--i:-0.52">−0.5</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w3" style="--i:1.82">1.8</td></tr><tr data-row="zaer"><th scope="row">Zaer</th><td class="m0" style="--i:0.22">0.2</td><td class="m0" style="--i:-0.28">−0.3</td><td class="w1" style="--i:0.46">0.5</td><td class="m0" style="--i:0.06">0.1</td><td class="m0" style="--i:0.34">0.3</td><td class="m0" style="--i:0">0.0</td><td class="w1" style="--i:0.8">0.8</td><td class="m0" style="--i:0.11">0.1</td><td class="w2" style="--i:1.06">1.1</td><td class="w1" style="--i:0.52">0.5</td><td class="m0" style="--i:-0.4">−0.4</td><td class="d2" style="--i:-1.28">−1.3</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w3" style="--i:1.82">1.8</td><td class="w2" style="--i:1.16">1.2</td><td class="w1" style="--i:0.73">0.7</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:-0.34">−0.3</td><td class="d1" style="--i:-0.66">−0.7</td><td class="d1" style="--i:-0.88">−0.9</td><td class="w1" style="--i:0.66">0.7</td><td class="w1" style="--i:0.59">0.6</td><td class="d3" style="--i:-2.24">−2.2</td><td class="m0" style="--i:0.28">0.3</td><td class="d1" style="--i:-0.8">−0.8</td><td class="d2" style="--i:-1.41">−1.4</td><td class="w2" style="--i:1.41">1.4</td><td class="w3" style="--i:2.24">2.2</td><td class="w3" style="--i:1.58">1.6</td><td class="d2" style="--i:-0.96">−1.0</td><td class="w2" style="--i:1.28">1.3</td><td class="m0" style="--i:-0.22">−0.2</td><td class="w1" style="--i:0.88">0.9</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:0.4">0.4</td><td class="m0" style="--i:-0.11">−0.1</td><td class="d2" style="--i:-1.16">−1.2</td><td class="m0" style="--i:0.17">0.2</td><td class="d1" style="--i:-0.59">−0.6</td><td class="d2" style="--i:-1.06">−1.1</td><td class="d1" style="--i:-0.52">−0.5</td><td class="m0" style="--i:-0.17">−0.2</td><td class="w2" style="--i:0.96">1.0</td></tr><tr data-row="doukkala"><th scope="row">Doukkala</th><td class="m0" style="--i:-0.06">−0.1</td><td class="d1" style="--i:-0.66">−0.7</td><td class="m0" style="--i:-0.11">−0.1</td><td class="w1" style="--i:0.66">0.7</td><td class="m0" style="--i:0.28">0.3</td><td class="d2" style="--i:-1.28">−1.3</td><td class="w2" style="--i:0.96">1.0</td><td class="w1" style="--i:0.52">0.5</td><td class="w2" style="--i:1.06">1.1</td><td class="m0" style="--i:0.17">0.2</td><td class="m0" style="--i:-0.28">−0.3</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:0.11">0.1</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w3" style="--i:2.24">2.2</td><td class="w3" style="--i:1.82">1.8</td><td class="w1" style="--i:0.8">0.8</td><td class="d1" style="--i:-0.8">−0.8</td><td class="m0" style="--i:0">0.0</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:0.34">0.3</td><td class="w1" style="--i:0.88">0.9</td><td class="d2" style="--i:-0.96">−1.0</td><td class="m0" style="--i:0.22">0.2</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d2" style="--i:-1.16">−1.2</td><td class="w2" style="--i:1.28">1.3</td><td class="w2" style="--i:1.41">1.4</td><td class="w2" style="--i:1.16">1.2</td><td class="d2" style="--i:-1.06">−1.1</td><td class="w1" style="--i:0.46">0.5</td><td class="d1" style="--i:-0.52">−0.5</td><td class="w1" style="--i:0.73">0.7</td><td class="m0" style="--i:0.06">0.1</td><td class="m0" style="--i:-0.17">−0.2</td><td class="m0" style="--i:0.4">0.4</td><td class="m0" style="--i:-0.34">−0.3</td><td class="d2" style="--i:-1.41">−1.4</td><td class="m0" style="--i:-0.22">−0.2</td><td class="d3" style="--i:-2.24">−2.2</td><td class="d1" style="--i:-0.88">−0.9</td><td class="d1" style="--i:-0.59">−0.6</td><td class="d1" style="--i:-0.46">−0.5</td><td class="w3" style="--i:1.58">1.6</td></tr><tr data-row="chaouia"><th scope="row">Chaouia</th><td class="m0" style="--i:0.06">0.1</td><td class="m0" style="--i:-0.34">−0.3</td><td class="m0" style="--i:0">0.0</td><td class="w1" style="--i:0.73">0.7</td><td class="w1" style="--i:0.46">0.5</td><td class="d1" style="--i:-0.88">−0.9</td><td class="w1" style="--i:0.88">0.9</td><td class="m0" style="--i:0.22">0.2</td><td class="w2" style="--i:1.28">1.3</td><td class="m0" style="--i:0.28">0.3</td><td class="d1" style="--i:-0.46">−0.5</td><td class="d3" style="--i:-1.82">−1.8</td><td class="m0" style="--i:0.11">0.1</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w3" style="--i:2.24">2.2</td><td class="w2" style="--i:1.41">1.4</td><td class="w1" style="--i:0.52">0.5</td><td class="d2" style="--i:-1.06">−1.1</td><td class="m0" style="--i:-0.22">−0.2</td><td class="d1" style="--i:-0.73">−0.7</td><td class="m0" style="--i:-0.11">−0.1</td><td class="w1" style="--i:0.66">0.7</td><td class="w2" style="--i:0.96">1.0</td><td class="d2" style="--i:-1.28">−1.3</td><td class="m0" style="--i:0.34">0.3</td><td class="d2" style="--i:-1.41">−1.4</td><td class="d3" style="--i:-1.58">−1.6</td><td class="w3" style="--i:1.58">1.6</td><td class="w3" style="--i:1.82">1.8</td><td class="w2" style="--i:1.16">1.2</td><td class="d2" style="--i:-0.96">−1.0</td><td class="m0" style="--i:0.4">0.4</td><td class="m0" style="--i:-0.28">−0.3</td><td class="w1" style="--i:0.8">0.8</td><td class="d1" style="--i:-0.59">−0.6</td><td class="d1" style="--i:-0.52">−0.5</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d3" style="--i:-2.24">−2.2</td><td class="m0" style="--i:0.17">0.2</td><td class="d2" style="--i:-1.16">−1.2</td><td class="d1" style="--i:-0.66">−0.7</td><td class="d1" style="--i:-0.8">−0.8</td><td class="m0" style="--i:-0.17">−0.2</td><td class="w2" style="--i:1.06">1.1</td></tr><tr data-row="saiss"><th scope="row">Saiss</th><td class="m0" style="--i:0.17">0.2</td><td class="m0" style="--i:-0.34">−0.3</td><td class="w1" style="--i:0.52">0.5</td><td class="m0" style="--i:-0.17">−0.2</td><td class="m0" style="--i:0.28">0.3</td><td class="m0" style="--i:0">0.0</td><td class="w1" style="--i:0.66">0.7</td><td class="m0" style="--i:-0.06">−0.1</td><td class="w2" style="--i:1.16">1.2</td><td class="w1" style="--i:0.46">0.5</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d2" style="--i:-1.16">−1.2</td><td class="m0" style="--i:-0.22">−0.2</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w3" style="--i:1.82">1.8</td><td class="w2" style="--i:1.06">1.1</td><td class="w1" style="--i:0.88">0.9</td><td class="d2" style="--i:-1.41">−1.4</td><td class="m0" style="--i:-0.28">−0.3</td><td class="d1" style="--i:-0.52">−0.5</td><td class="d1" style="--i:-0.8">−0.8</td><td class="w1" style="--i:0.73">0.7</td><td class="w1" style="--i:0.59">0.6</td><td class="d3" style="--i:-2.24">−2.2</td><td class="m0" style="--i:0.4">0.4</td><td class="d1" style="--i:-0.59">−0.6</td><td class="d3" style="--i:-1.58">−1.6</td><td class="w3" style="--i:1.58">1.6</td><td class="w3" style="--i:2.24">2.2</td><td class="w2" style="--i:1.41">1.4</td><td class="d2" style="--i:-1.06">−1.1</td><td class="w2" style="--i:1.28">1.3</td><td class="m0" style="--i:-0.11">−0.1</td><td class="w1" style="--i:0.8">0.8</td><td class="d1" style="--i:-0.66">−0.7</td><td class="d2" style="--i:-0.96">−1.0</td><td class="m0" style="--i:0.34">0.3</td><td class="m0" style="--i:0.06">0.1</td><td class="m0" style="--i:-0.4">−0.4</td><td class="m0" style="--i:0.22">0.2</td><td class="d2" style="--i:-1.28">−1.3</td><td class="d1" style="--i:-0.88">−0.9</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:0.11">0.1</td><td class="w2" style="--i:0.96">1.0</td></tr><tr data-row="gharb"><th scope="row">Gharb</th><td class="d1" style="--i:-0.52">−0.5</td><td class="m0" style="--i:-0.11">−0.1</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:-0.22">−0.2</td><td class="w1" style="--i:0.52">0.5</td><td class="m0" style="--i:-0.17">−0.2</td><td class="m0" style="--i:0.17">0.2</td><td class="m0" style="--i:-0.34">−0.3</td><td class="w1" style="--i:0.88">0.9</td><td class="w1" style="--i:0.8">0.8</td><td class="d1" style="--i:-0.59">−0.6</td><td class="d2" style="--i:-0.96">−1.0</td><td class="m0" style="--i:-0.06">−0.1</td><td class="d2" style="--i:-1.41">−1.4</td><td class="w3" style="--i:2.24">2.2</td><td class="w2" style="--i:1.16">1.2</td><td class="w2" style="--i:0.96">1.0</td><td class="d3" style="--i:-1.58">−1.6</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:0.11">0.1</td><td class="d1" style="--i:-0.73">−0.7</td><td class="w1" style="--i:0.66">0.7</td><td class="m0" style="--i:0.4">0.4</td><td class="d3" style="--i:-2.24">−2.2</td><td class="w1" style="--i:0.46">0.5</td><td class="d1" style="--i:-0.8">−0.8</td><td class="d2" style="--i:-1.28">−1.3</td><td class="w2" style="--i:1.06">1.1</td><td class="w3" style="--i:1.82">1.8</td><td class="w3" style="--i:1.58">1.6</td><td class="d1" style="--i:-0.88">−0.9</td><td class="w2" style="--i:1.41">1.4</td><td class="m0" style="--i:0">0.0</td><td class="m0" style="--i:0.34">0.3</td><td class="d3" style="--i:-1.82">−1.8</td><td class="d1" style="--i:-0.66">−0.7</td><td class="w1" style="--i:0.73">0.7</td><td class="m0" style="--i:0.22">0.2</td><td class="m0" style="--i:-0.4">−0.4</td><td class="m0" style="--i:0.28">0.3</td><td class="d2" style="--i:-1.06">−1.1</td><td class="d2" style="--i:-1.16">−1.2</td><td class="m0" style="--i:-0.28">−0.3</td><td class="m0" style="--i:0.06">0.1</td><td class="w2" style="--i:1.28">1.3</td></tr><tr data-row="haouz"><th scope="row">Haouz</th><td class="w1" style="--i:0.73">0.7</td><td class="d2" style="--i:-0.96">−1.0</td><td class="d1" style="--i:-0.73">−0.7</td><td class="w1" style="--i:0.88">0.9</td><td class="w2" style="--i:0.96">1.0</td><td class="m0" style="--i:-0.17">−0.2</td><td class="w2" style="--i:1.16">1.2</td><td class="w1" style="--i:0.52">0.5</td><td class="m0" style="--i:0.06">0.1</td><td class="w2" style="--i:1.06">1.1</td><td class="m0" style="--i:-0.34">−0.3</td><td class="d2" style="--i:-1.06">−1.1</td><td class="w1" style="--i:0.66">0.7</td><td class="w1" style="--i:0.8">0.8</td><td class="w3" style="--i:1.82">1.8</td><td class="w3" style="--i:1.58">1.6</td><td class="m0" style="--i:0.34">0.3</td><td class="m0" style="--i:-0.22">−0.2</td><td class="d2" style="--i:-1.16">−1.2</td><td class="d2" style="--i:-1.28">−1.3</td><td class="m0" style="--i:-0.28">−0.3</td><td class="w1" style="--i:0.46">0.5</td><td class="m0" style="--i:0.22">0.2</td><td class="d3" style="--i:-1.82">−1.8</td><td class="m0" style="--i:0.28">0.3</td><td class="d1" style="--i:-0.66">−0.7</td><td class="d3" style="--i:-1.58">−1.6</td><td class="w2" style="--i:1.41">1.4</td><td class="m0" style="--i:0">0.0</td><td class="m0" style="--i:0.17">0.2</td><td class="d1" style="--i:-0.88">−0.9</td><td class="m0" style="--i:-0.06">−0.1</td><td class="m0" style="--i:0.4">0.4</td><td class="w2" style="--i:1.28">1.3</td><td class="d1" style="--i:-0.52">−0.5</td><td class="d1" style="--i:-0.59">−0.6</td><td class="w1" style="--i:0.59">0.6</td><td class="m0" style="--i:0.11">0.1</td><td class="d1" style="--i:-0.8">−0.8</td><td class="m0" style="--i:-0.11">−0.1</td><td class="d2" style="--i:-1.41">−1.4</td><td class="d1" style="--i:-0.46">−0.5</td><td class="d3" style="--i:-2.24">−2.2</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w3" style="--i:2.24">2.2</td></tr><tr data-row="tafilalet"><th scope="row">Tafilalet</th><td class="m0" style="--i:0">0.0</td><td class="d2" style="--i:-1.34">−1.3</td><td class="d3" style="--i:-1.58">−1.6</td><td class="m0" style="--i:0.4">0.4</td><td class="m0" style="--i:-0.06">−0.1</td><td class="m0" style="--i:0.06">0.1</td><td class="m0" style="--i:0.28">0.3</td><td class="w2" style="--i:1.06">1.1</td><td class="w2" style="--i:1.16">1.2</td><td class="m0" style="--i:0.34">0.3</td><td class="m0" style="--i:-0.34">−0.3</td><td class="d1" style="--i:-0.59">−0.6</td><td class="w1" style="--i:0.88">0.9</td><td class="w2" style="--i:0.96">1.0</td><td class="w2" style="--i:1.41">1.4</td><td class="d1" style="--i:-0.46">−0.5</td><td class="m0" style="--i:0.22">0.2</td><td class="d1" style="--i:-0.8">−0.8</td><td class="d1" style="--i:-0.92">−0.9</td><td class="d2" style="--i:-1.34">−1.3</td><td class="w1" style="--i:0.73">0.7</td><td class="d3" style="--i:-2.24">−2.2</td><td class="w1" style="--i:0.59">0.6</td><td class="d3" style="--i:-1.82">−1.8</td><td class="w1" style="--i:0.8">0.8</td><td class="w3" style="--i:1.82">1.8</td><td class="w1" style="--i:0.46">0.5</td><td class="w3" style="--i:2.24">2.2</td><td class="m0" style="--i:-0.17">−0.2</td><td class="m0" style="--i:-0.22">−0.2</td><td class="d1" style="--i:-0.52">−0.5</td><td class="d1" style="--i:-0.66">−0.7</td><td class="m0" style="--i:-0.4">−0.4</td><td class="w2" style="--i:1.28">1.3</td><td class="d2" style="--i:-1.06">−1.1</td><td class="m0" style="--i:0.17">0.2</td><td class="w1" style="--i:0.52">0.5</td><td class="m0" style="--i:0.11">0.1</td><td class="d1" style="--i:-0.73">−0.7</td><td class="d1" style="--i:-0.92">−0.9</td><td class="m0" style="--i:-0.11">−0.1</td><td class="m0" style="--i:-0.28">−0.3</td><td class="d2" style="--i:-1.16">−1.2</td><td class="w3" style="--i:1.58">1.6</td><td class="w1" style="--i:0.66">0.7</td></tr></tbody></table><ul class="key" aria-label="Key"><li><i class="swatch d3"></i>Very dry</li><li><i class="swatch d2"></i>Dry</li><li><i class="swatch d1"></i>Drier than its middle year</li><li><i class="swatch m0"></i>Close to its middle year</li><li><i class="swatch w1"></i>Wetter than its middle year</li><li><i class="swatch w2"></i>Wet</li><li><i class="swatch w3"></i>Very wet</li></ul>
+</section>
+
+<section class="wrap" id="results" aria-labelledby="results-title">
+<h2 id="results-title">All results</h2>
+<div class="scroll" role="region" aria-labelledby="table-title" tabindex="0"><table class="results"><caption><span class="hide" id="table-title">Rain debt and repayment by area</span></caption><thead><tr><th scope="col"><button type="button" disabled>Area</button></th><th scope="col"><button type="button" disabled>Normal rain (mm a year)</button></th><th scope="col"><button type="button" disabled>Debt before 2025/26 (mm)</button></th><th scope="col"><button type="button" disabled>Debt (months of normal rain)</button></th><th scope="col"><button type="button" disabled>Debt (m³ per hectare)</button></th><th scope="col"><button type="button" disabled>2025/26 compared with normal (mm)</button></th><th scope="col"><button type="button" disabled>Share repaid</button></th><th scope="col" aria-sort=descending><button type="button" disabled>Still owed (mm)</button></th><th scope="col"><button type="button" disabled>Repaid within 30 years</button></th><th scope="col"><button type="button" disabled>Half of simulations repaid after</button></th></tr></thead><tbody><tr><th scope="row" data-v="Loukkos">Loukkos</th><td data-v="750.617">751</td><td data-v="1114.417">1,114</td><td data-v="17.816">17.8</td><td data-v="11144.17">11,144</td><td data-v="329.683">330</td><td data-v="0.296">30%</td><td data-v="784.733">785</td><td data-v="0.3712">37%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Moulouya">Moulouya</th><td data-v="348.443">348</td><td data-v="710.703">711</td><td data-v="24.476">24.5</td><td data-v="7107.033">7,107</td><td data-v="-45.843">−46</td><td data-v="-0.065">−6%</td><td data-v="756.547">757</td><td data-v="0.001">&lt;1%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Souss">Souss</th><td data-v="253.527">254</td><td data-v="650.487">650</td><td data-v="30.789">30.8</td><td data-v="6504.867">6,505</td><td data-v="65.273">65</td><td data-v="0.1">10%</td><td data-v="585.213">585</td><td data-v="0.1974">20%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Abda">Abda</th><td data-v="252.257">252</td><td data-v="662.997">663</td><td data-v="31.539">31.5</td><td data-v="6629.967">6,630</td><td data-v="145.643">146</td><td data-v="0.22">22%</td><td data-v="517.353">517</td><td data-v="0.2571">26%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Tadla">Tadla</th><td data-v="536.923">537</td><td data-v="740.563">741</td><td data-v="16.551">16.6</td><td data-v="7405.633">7,406</td><td data-v="256.577">257</td><td data-v="0.346">35%</td><td data-v="483.987">484</td><td data-v="0.3596">36%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Zaer">Zaer</th><td data-v="450.547">451</td><td data-v="566.327">566</td><td data-v="15.084">15.1</td><td data-v="5663.267">5,663</td><td data-v="131.853">132</td><td data-v="0.233">23%</td><td data-v="434.473">434</td><td data-v="0.4391">44%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Doukkala">Doukkala</th><td data-v="257.613">258</td><td data-v="581.293">581</td><td data-v="27.077">27.1</td><td data-v="5812.933">5,813</td><td data-v="166.287">166</td><td data-v="0.286">29%</td><td data-v="415.007">415</td><td data-v="0.2792">28%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Chaouia">Chaouia</th><td data-v="318.51">319</td><td data-v="509.27">509</td><td data-v="19.187">19.2</td><td data-v="5092.7">5,093</td><td data-v="125.79">126</td><td data-v="0.247">25%</td><td data-v="383.48">383</td><td data-v="0.4419">44%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Saiss">Saiss</th><td data-v="479.607">480</td><td data-v="511.647">512</td><td data-v="12.802">12.8</td><td data-v="5116.467">5,116</td><td data-v="139.593">140</td><td data-v="0.273">27%</td><td data-v="372.053">372</td><td data-v="0.475">48%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Gharb">Gharb</th><td data-v="455.163">455</td><td data-v="505.543">506</td><td data-v="13.328">13.3</td><td data-v="5055.433">5,055</td><td data-v="200.737">201</td><td data-v="0.397">40%</td><td data-v="304.807">305</td><td data-v="0.5236">52%</td><td data-v="25">25 years</td></tr><tr><th scope="row" data-v="Haouz">Haouz</th><td data-v="269.837">270</td><td data-v="425.157">425</td><td data-v="18.907">18.9</td><td data-v="4251.567">4,252</td><td data-v="167.163">167</td><td data-v="0.393">39%</td><td data-v="257.993">258</td><td data-v="0.4562">46%</td><td data-v="31">more than 30 years</td></tr><tr><th scope="row" data-v="Tafilalet">Tafilalet</th><td data-v="115.737">116</td><td data-v="104.857">105</td><td data-v="10.872">10.9</td><td data-v="1048.567">1,049</td><td data-v="23.763">24</td><td data-v="0.227">23%</td><td data-v="81.093">81</td><td data-v="0.7104">71%</td><td data-v="9">9 years</td></tr></tbody></table></div>
+<p><a href="https://github.com/ossama-Lazri/rain-debt/raw/main/data/processed/debt.csv">Download debt.csv from GitHub</a></p>
+</section>
+
+<section class="wrap" id="method" aria-labelledby="method-title">
+<h2 id="method-title">Method and limits</h2>
+<ul class="firm"><li><strong>Rainfall only</strong> Rain debt describes rainfall only. It does not measure dams, rivers or groundwater.</li><li><strong>Estimates, not rain gauges</strong> ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have not been checked against Moroccan station records.</li><li><strong>Scenarios, not forecasts</strong> The simulations are not forecasts. They treat years as independent and assume that the past represents the future, without further climate change.</li></ul>
+<details><summary>The question and the full answer</summary>
+<p>Morocco declared its seven-year drought over in January 2026. How much rainfall deficit built up in 12 farming areas since September 2018, how much did 2025/26 repay, and how long could full repayment take?</p><p>From September 2018 to August 2025, a rainfall deficit built up in all 12 areas, from 105 mm in Tafilalet to 1,114 mm in Loukkos. The 2025/26 season was wetter than normal in 11 of 12 areas and repaid a median of 26% of the debt, but all 12 areas still owe rain. If future years resemble the past, 10 of 12 areas have still not repaid after 30 years in more than half of the simulations, which are scenarios and not forecasts.</p><ul><li>18 months of normal rain missing before 2025/26 (median area).</li><li>26% of the debt repaid by 2025/26 (median area).</li><li>12 of 12 areas still in rain debt after 2025/26.</li><li>2 of 12 areas repay within 30 years in at least half of simulations.</li></ul>
+</details>
+<details><summary>How it was calculated</summary>
 <ul><li>A hydrological year runs from 1 September to 31 August. Normal rain is the mean of 1990/91 to 2019/20.</li><li>Each year&#x27;s difference from normal is added to a running balance that starts at 0 in September 2018. A negative balance is a rain debt.</li><li>The repaid share is the extra rain of 2025/26 divided by the debt before it.</li><li>The drought index ranks the 45 years of each area and converts the ranks to a scale centred on 0.</li><li>The repayment scenarios add randomly drawn past years to the 2025/26 balance, 10,000 times over 30 years. All areas use the same drawn year. A debt counts as repaid once the balance reaches 0, even if a later dry year creates a debt.</li><li>Rainfall comes from the ERA5 reanalysis, through Open-Meteo. Temperature, used for water demand, comes from NASA POWER.</li></ul>
-<h2>Limits</h2>
-<ul><li>Rain debt describes rainfall only. It does not measure dams, rivers or groundwater.</li><li>ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have not been checked against Moroccan station records.</li><li>Mountain snow is poorly captured.</li><li>NASA POWER rainfall was rejected. In hydrological years 2020-2025, 25 of its 33 daily totals of 50 mm or more had less than 20% of that rain in ERA5 around the same date.</li><li>Water demand may be too low near the coast, where a temperature grid cell can include sea. This does not affect the rain debt.</li><li>Each farming area is represented by one point, so rain can differ within it.</li><li>The simulations are not forecasts. They treat years as independent and assume that the past represents the future, without further climate change.</li><li>When drawing only from the most recent 20 years, all 12 areas are still in debt, and 3 of 12 repay within 30 years in at least half of simulations, against 2 of 12 in the main scenario.</li><li>When using 1981/82 to 2010/11 as normal, all 12 areas are still in debt, and 0 of 12 repay within 30 years in at least half of simulations, against 2 of 12 in the main scenario.</li><li>When the balance starts in any hydrological year from 2015 to 2020, all 12 areas are in debt in 2026, but the amount depends on the start: the balance of Loukkos varies most, from −1,121 to −598 mm.</li><li>The 2025/26 season was drier than normal in Moulouya, so the end of the declared drought does not describe every area.</li></ul>
-</main>
-<footer>
-<p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>: ERA5 rainfall,
-summed and analysed by this project, under
+</details>
+<details><summary>Trends since 1981/82</summary>
+<p>Annual rain shows no clear evidence of a trend in any of the 12 areas since 1981/82. Water demand (reference evapotranspiration) is increasing in 6 of 12 areas and decreasing in Abda (adjusted p-value below 0.05). The temperature grid cell of Abda probably includes sea, so its result is uncertain.</p>
+</details>
+<details><summary>All other limits</summary>
+<ul><li>Mountain snow is poorly captured.</li><li>NASA POWER rainfall was rejected. In hydrological years 2020-2025, 25 of its 33 daily totals of 50 mm or more had less than 20% of that rain in ERA5 around the same date.</li><li>Water demand may be too low near the coast, where a temperature grid cell can include sea. This does not affect the rain debt.</li><li>Each farming area is represented by one point, so rain can differ within it.</li><li>When drawing only from the most recent 20 years, all 12 areas are still in debt, and 3 of 12 repay within 30 years in at least half of simulations, against 2 of 12 in the main scenario.</li><li>When using 1981/82 to 2010/11 as normal, all 12 areas are still in debt, and 0 of 12 repay within 30 years in at least half of simulations, against 2 of 12 in the main scenario.</li><li>When the balance starts in any hydrological year from 2015 to 2020, all 12 areas are in debt in 2026, but the amount depends on the start: the balance of Loukkos varies most, from −1,121 to −598 mm.</li><li>The 2025/26 season was drier than normal in Moulouya, so the end of the declared drought does not describe every area.</li></ul>
+</details>
+<details><summary>Data, licences and typeface</summary>
+<p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>: ERA5
+rainfall, summed and analysed by this project, under
 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <p>The data was obtained from the National Aeronautics and Space Administration (NASA) Langley Research Center (LaRC) Prediction of Worldwide Energy Resource (POWER) Project funded through the NASA Earth Science/Applied Science Program.
 <a href="https://power.larc.nasa.gov/">NASA POWER</a> provides the temperatures.</p>
-<p><a href="https://github.com/ossama-Lazri/rain-debt">Code, method and data</a></p>
+<p>The code is under the <a href="https://github.com/ossama-Lazri/rain-debt/blob/main/LICENSE">MIT licence</a>.</p>
+<p>Typeface: Archivo, copyright 2020 The Archivo Project Authors, under the
+<a href="fonts/OFL.txt">SIL Open Font License 1.1</a>.</p>
+</details>
+</section>
+</main>
+<footer class="wrap">
+<p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> and
+<a href="https://power.larc.nasa.gov/">NASA POWER</a>. <a href="https://github.com/ossama-Lazri/rain-debt">Code, method and data</a></p>
 </footer>
+<p class="hide" id="status" role="status"></p>
+<script type="application/json" id="data">{"start":"loukkos","areas":["loukkos","moulouya","souss","abda","tadla","zaer","doukkala","chaouia","saiss","gharb","haouz","tafilalet"],"odds":{"5":{"title":"None of the areas repay their debt within 5 years in at least half of simulations","rows":[["tafilalet",0.4024,"40%"],["gharb",0.2184,"22%"],["saiss",0.129,"13%"],["haouz",0.0999,"10%"],["loukkos",0.0786,"8%"],["zaer",0.0768,"8%"],["tadla",0.066,"7%"],["chaouia",0.0647,"6%"],["doukkala",0.0307,"3%"],["abda",0.0241,"2%"],["souss",0.0135,"1%"],["moulouya",0.0,"0%"]]},"10":{"title":"Only 1 of 12 areas repays its debt within 10 years in at least half of simulations","rows":[["tafilalet",0.534,"53%"],["gharb",0.3458,"35%"],["saiss",0.2587,"26%"],["haouz",0.2282,"23%"],["zaer",0.2016,"20%"],["chaouia",0.1848,"18%"],["loukkos",0.1841,"18%"],["tadla",0.1625,"16%"],["doukkala",0.0985,"10%"],["abda",0.0839,"8%"],["souss",0.0509,"5%"],["moulouya",0.0,"0%"]]},"20":{"title":"Only 1 of 12 areas repays its debt within 20 years in at least half of simulations","rows":[["tafilalet",0.6508,"65%"],["gharb",0.4659,"47%"],["saiss",0.3988,"40%"],["haouz",0.3744,"37%"],["zaer",0.3519,"35%"],["chaouia",0.3428,"34%"],["loukkos",0.3043,"30%"],["tadla",0.2894,"29%"],["doukkala",0.2055,"21%"],["abda",0.188,"19%"],["souss",0.131,"13%"],["moulouya",0.0004,"\u003c1%"]]},"30":{"title":"Only 2 of 12 areas repay their debt within 30 years in at least half of simulations","rows":[["tafilalet",0.7104,"71%"],["gharb",0.5236,"52%"],["saiss",0.475,"48%"],["haouz",0.4562,"46%"],["chaouia",0.4419,"44%"],["zaer",0.4391,"44%"],["loukkos",0.3712,"37%"],["tadla",0.3596,"36%"],["doukkala",0.2792,"28%"],["abda",0.2571,"26%"],["souss",0.1974,"20%"],["moulouya",0.001,"\u003c1%"]]}},"words":{"d3":"very dry","d2":"dry","d1":"drier than its middle year","m0":"close to its middle year","w1":"wetter than its middle year","w2":"wet","w3":"very wet"}}</script>
+<script>
+"use strict";
+{
+  const $ = (selector) => document.querySelector(selector);
+  const all = (selector) => [...document.querySelectorAll(selector)];
+  const data = JSON.parse($("#data").textContent);
+  const announce = (text) => { $("#status").textContent = text; };
+
+  // One area, shared by the hero, the selector, the panel and the history.
+  let current = data.start;
+
+  const inAddress = () => {
+    const match = /^#area=(.+)$/.exec(location.hash);
+    return match && data.areas.includes(match[1]) ? match[1] : null;
+  };
+
+  function show(area) {
+    current = area;
+    const chosen = inAddress() !== null;
+    for (const link of all("[data-area]")) {
+      const marked = chosen || !link.closest(".wells");
+      if (marked && link.dataset.area === area) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+    for (const item of all("[data-panel], [data-row]")) {
+      item.classList.toggle("on", (item.dataset.panel ?? item.dataset.row) === area);
+    }
+    $("#history-area").value = area;
+  }
+
+  function choose(area) {
+    if (area !== current || !inAddress()) history.pushState({ area }, "", `#area=${area}`);
+    show(area);
+    announce($(".panel.on .summary").textContent);
+  }
+
+  for (const link of all("[data-area]")) {
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      choose(link.dataset.area);
+      if (link.closest(".wells")) {
+        $("#areas").scrollIntoView();
+        $(".panel.on h3").focus({ preventScroll: true });
+      }
+    });
+  }
+  $("#history-area").addEventListener("change", (event) => choose(event.target.value));
+
+  // Each history entry remembers its area, so section links do not reset it.
+  addEventListener("popstate", (event) => {
+    const area = inAddress() ?? event.state?.area;
+    if (area) show(area);
+    else history.replaceState({ area: current }, "");
+  });
+  show(inAddress() ?? data.start);
+  history.replaceState({ area: current }, "");
+  if (inAddress()) $("#areas").scrollIntoView();
+
+  // Repayment: only the four calculated periods exist.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const list = $(".odds");
+  function setPeriod(years) {
+    const { title, rows } = data.odds[years];
+    const items = new Map(all(".odds li").map((item) => [item.dataset.odds, item]));
+    const before = new Map([...items].map(([area, item]) => [area, item.offsetTop]));
+    for (const [area, share, text] of rows) {
+      const item = items.get(area);
+      item.querySelector("i").style.setProperty("--s", share);
+      item.querySelector("b").textContent = text;
+      list.append(item);
+    }
+    $("#odds-title").textContent = title;
+    if (still.matches) return;
+    for (const [area, item] of items) {
+      const shift = before.get(area) - item.offsetTop;
+      if (shift) {
+        item.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }],
+          { duration: 250, easing: "ease-out" });
+      }
+    }
+  }
+  for (const input of all("[name=period]")) {
+    input.addEventListener("change", () => {
+      setPeriod(input.value);
+      announce($("#odds-title").textContent);
+    });
+    if (input.checked && !input.defaultChecked) setPeriod(input.value);
+  }
+
+  // Heatmap: one tab stop, then arrow keys.
+  const heat = $(".heat");
+  const grid = all(".heat tbody tr").map((row) => [...row.querySelectorAll("td")]);
+  const seasons = all(".heat thead tr:last-child th").slice(1).map((cell) => cell.textContent);
+  heat.setAttribute("role", "grid");
+  let active = grid[0][grid[0].length - 1];
+  active.tabIndex = 0;
+
+  function read(cell) {
+    const name = cell.parentElement.querySelector("th").textContent;
+    const words = data.words[cell.className];
+    $(".readout").textContent =
+      `${name}, ${seasons[cell.cellIndex - 1]}: ${words ? `index ${cell.textContent}, ${words}` : "no data"}`;
+  }
+  const cellOf = (event) => event.target.closest(".heat td");
+  heat.addEventListener("pointerover", (event) => cellOf(event) && read(cellOf(event)));
+  heat.addEventListener("click", (event) => cellOf(event)?.focus());
+  heat.addEventListener("focusin", (event) => {
+    const cell = cellOf(event);
+    if (!cell) return;
+    active.tabIndex = -1;
+    cell.tabIndex = 0;
+    active = cell;
+    read(cell);
+  });
+  for (const cell of grid.flat()) if (cell !== active) cell.tabIndex = -1;
+  heat.addEventListener("keydown", (event) => {
+    const row = grid.findIndex((cells) => cells.includes(active));
+    const column = grid[row].indexOf(active);
+    const last = grid[row].length - 1;
+    const target = {
+      ArrowLeft: [row, column - 1], ArrowRight: [row, column + 1],
+      ArrowUp: [row - 1, column], ArrowDown: [row + 1, column],
+      Home: [row, 0], End: [row, last],
+    }[event.key];
+    if (!target) return;
+    event.preventDefault();
+    grid[target[0]]?.[target[1]]?.focus();
+  });
+
+  // Table sorting; missing values always stay last.
+  const body = $(".results tbody");
+  const heads = all(".results thead th");
+  heads.forEach((head, index) => {
+    const button = head.querySelector("button");
+    button.disabled = false;
+    button.addEventListener("click", () => {
+      const first = index ? "descending" : "ascending";
+      const other = index ? "ascending" : "descending";
+      const order = head.getAttribute("aria-sort") === first ? other : first;
+      heads.forEach((item) => item.removeAttribute("aria-sort"));
+      head.setAttribute("aria-sort", order);
+      const sign = order === "ascending" ? 1 : -1;
+      const key = (row) => row.cells[index].dataset.v;
+      const compare = (a, b) => (index ? a - b : a.localeCompare(b));
+      const rows = [...body.rows].sort((a, b) => {
+        const [x, y] = [key(a), key(b)];
+        if (x === undefined || y === undefined) return (x === undefined) - (y === undefined);
+        return sign * compare(x, y);
+      });
+      body.append(...rows);
+      announce(`Table sorted by ${button.textContent}, ${order}`);
+    });
+  });
+
+  addEventListener("beforeprint", () => all("details").forEach((item) => { item.open = true; }));
+}
+</script>
 </body>
 </html>

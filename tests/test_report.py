@@ -1,14 +1,16 @@
 """Tests for the figures and the web page, using small synthetic tables."""
 
+import json
 import re
 from html import unescape
+from html.parser import HTMLParser
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from raindebt import charts, config, report
+from raindebt import charts, config, page, report
 from raindebt.stats import NO_TREND_EVIDENCE, REPORTED_YEARS
 
 NAMES = [area.name for area in config.AREAS]
@@ -102,11 +104,53 @@ def docs(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return output
 
 
-def visible_text(page: str) -> str:
-    """Return the page text, including alternative texts, without tags or CSS."""
-    alternatives = " ".join(re.findall(r'alt="([^"]*)"', page))
-    body = re.sub(r"<style>.*?</style>|<[^>]+>", " ", page, flags=re.DOTALL)
-    return unescape(f"{body} {alternatives}")
+def visible_text(html: str) -> str:
+    """Return the page text without tags, styles or scripts."""
+    hidden = r"<style>.*?</style>|<script.*?</script>|<[^>]+>"
+    return unescape(re.sub(hidden, " ", html, flags=re.DOTALL))
+
+
+class Tags(HTMLParser):
+    """Collect every tag with its attributes."""
+
+    def __init__(self, html: str) -> None:
+        super().__init__()
+        self.found: list[tuple[str, dict[str, str | None]]] = []
+        self.feed(html)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.found.append((tag, dict(attrs)))
+
+    def named(self, name: str) -> list[dict[str, str | None]]:
+        return [attributes for tag, attributes in self.found if tag == name]
+
+
+def embedded_data(html: str) -> dict:
+    """Read the JSON of the page."""
+    found = re.findall(
+        r'<script type="application/json" id="data">(.*?)</script>', html
+    )
+    assert len(found) == 1
+    return json.loads(found[0])
+
+
+@pytest.fixture(scope="module")
+def html(docs: Path) -> str:
+    """Return the generated page."""
+    return (docs / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def published() -> dict[str, pd.DataFrame]:
+    """Load the committed result tables."""
+    return report.load_tables(config.PROCESSED_DIR)
+
+
+@pytest.fixture(scope="module")
+def real_page(published: dict[str, pd.DataFrame]) -> str:
+    """Build the page from the committed tables, without drawing the figures."""
+    chart = charts.Chart("debt_ledger.png", charts.ledger_title(published["debt"]), "x")
+    return report.build_page(published, [chart])
 
 
 def test_all_files_are_created(docs: Path) -> None:
@@ -116,27 +160,255 @@ def test_all_files_are_created(docs: Path) -> None:
     assert all(image.read_bytes().startswith(b"\x89PNG") for image in images)
 
 
-def test_every_image_exists_and_has_alternative_text(docs: Path) -> None:
-    page = (docs / "index.html").read_text()
-    images = re.findall(r'<img src="([^"]+)" alt="([^"]+)"', page)
-    assert len(images) == page.count("<img") == 4
-    assert all((docs / source).is_file() for source, _ in images)
+def test_page_does_not_load_the_figures(html: str) -> None:
+    assert not Tags(html).named("img")
 
 
-def test_page_has_no_raw_missing_values(docs: Path) -> None:
-    text = visible_text((docs / "index.html").read_text())
-    assert not re.search(r"\b(nan|inf|none)\b", text.replace("None of", ""), re.I)
-    assert "no data" in text
-    assert "no debt" in text
-    assert "more than 30 years" in text
-    assert "200%" in text
+def test_page_has_no_raw_missing_values(html: str) -> None:
+    text = visible_text(html)
+    assert not re.search(
+        r"\b(nan|inf|none|undefined)\b", text.replace("None of", ""), re.I
+    )
+    for words in ("no data", "no debt", "more than 30 years", "200%", "Fully repaid"):
+        assert words in text
+    assert "Debt grew by 40 mm" in text
+    assert "nan" not in " ".join(re.findall(r'style="([^"]*)"', html))
 
 
-def test_page_is_self_contained(docs: Path) -> None:
-    page = (docs / "index.html").read_text()
-    assert "<script" not in page
-    assert "<link" not in page
-    assert "@import" not in page
+def test_page_loads_nothing_from_outside(html: str) -> None:
+    tags = Tags(html)
+    assert not [script for script in tags.named("script") if "src" in script]
+    for name in ("img", "iframe", "object", "embed", "video", "audio", "source"):
+        assert not tags.named(name)
+    links = {link["rel"]: link["href"] for link in tags.named("link")}
+    assert links.pop("icon").startswith("data:image/svg+xml,")
+    assert links == {"preload": "fonts/archivo.woff2"}
+    style = page.asset("style.css")
+    assert re.findall(r"url\(([^)]*)\)", style) == ['"fonts/archivo.woff2"']
+    assert "@import" not in style
+    assert not re.search(
+        r"fetch\(|XMLHttpRequest|import\(|https?:|cookie", page.asset("script.js")
+    )
+
+
+def test_ids_are_unique_and_every_local_link_has_a_target(html: str) -> None:
+    tags = Tags(html)
+    ids = [attributes["id"] for _, attributes in tags.found if "id" in attributes]
+    assert len(ids) == len(set(ids))
+    targets = [a["href"][1:] for a in tags.named("a") if a["href"].startswith("#")]
+    assert len(targets) > 24
+    assert set(targets) <= set(ids)
+
+
+def test_headings_do_not_skip_a_level(html: str) -> None:
+    levels = [int(tag[1]) for tag, _ in Tags(html).found if re.fullmatch("h[1-6]", tag)]
+    assert levels[0] == 1
+    assert levels.count(1) == 1
+    assert all(
+        after - before <= 1 for before, after in zip(levels, levels[1:], strict=False)
+    )
+
+
+def test_everything_is_in_the_page_without_javascript(real_page: str) -> None:
+    assert real_page.count('<li><a href="#area=') == 24
+    assert real_page.count("<article") == real_page.count("data-odds=") == 12
+    assert len(re.findall(r'<td[^>]*style="--i:', real_page)) == 12 * 45
+
+
+def test_results_table_matches_the_files(
+    real_page: str, published: dict[str, pd.DataFrame]
+) -> None:
+    results = re.search(r'<table class="results">.*?</table>', real_page, re.DOTALL)
+    rows = re.findall(r"<tr><th scope=\"row\".*?</tr>", results.group())
+    debt = published["debt"].set_index("area")
+    repayment = published["repayment"].set_index("area")
+    columns = [name for name in debt.columns if name != "remaining_debt_2026_mm"]
+    order = []
+    for row in rows:
+        area = re.search(r'data-v="([^"]*)">', row).group(1)
+        values = [float(v) for v in re.findall(r'<td data-v="([^"]*)"', row)]
+        expected = [
+            *debt.loc[area, columns],
+            debt.loc[area, "remaining_debt_2026_mm"],
+            repayment.loc[area, "repaid_within_30_years"],
+        ]
+        np.testing.assert_allclose(values[:-1], expected, rtol=1e-5)
+        order.append(area)
+    owed = debt["remaining_debt_2026_mm"]
+    assert order == owed.sort_values(ascending=False).index.tolist()
+
+
+def test_hero_bars_match_the_files(
+    real_page: str, published: dict[str, pd.DataFrame]
+) -> None:
+    debt = published["debt"].set_index("area")
+    scale = debt[["debt_2025_mm", "remaining_debt_2026_mm"]].max().max()
+    hero = real_page.split('<ol class="wells"')[1].split("</ol>")[0]
+    items = hero.split("</li>")[:-1]
+    assert len(items) == 12
+    for item in items:
+        area = re.search(r'class="name">([^<]*)', item).group(1)
+        size = {
+            name: float(value) * scale
+            for name, value in re.findall(r'<i class="(\w+)" style="--s:([\d.]+)', item)
+        }
+        before, after = debt.loc[area, ["debt_2025_mm", "remaining_debt_2026_mm"]]
+        assert size["owed"] + size.get("back", 0) == pytest.approx(before, abs=0.2)
+        assert size["owed"] + size.get("grew", 0) == pytest.approx(after, abs=0.2)
+        assert f"{charts.number(after)} mm" in item
+
+
+def test_balance_and_history_match_the_annual_table(
+    real_page: str, published: dict[str, pd.DataFrame]
+) -> None:
+    annual = published["annual"]
+    for area, table in annual.groupby("area"):
+        key = page.slug(area)
+        panel = real_page.split(f'data-panel="{key}"')[1].split("</article>")[0]
+        balance = table["balance_mm"].dropna()
+        assert re.findall(r"<b>([^<]*)</b>", panel) == [*map(charts.number, balance)]
+        row = real_page.split(f'data-row="{key}"')[1].split("</tr>")[0]
+        shown = re.findall(r"<td[^>]*>([^<]*)</td>", row)
+        assert shown == [charts.number(value, 1) for value in table["rain_index"]]
+
+
+def test_embedded_odds_match_the_file(
+    real_page: str, published: dict[str, pd.DataFrame]
+) -> None:
+    data = embedded_data(real_page)
+    repayment = published["repayment"].copy()
+    repayment.index = repayment["area"].map(page.slug)
+    assert [int(years) for years in data["odds"]] == list(REPORTED_YEARS)
+    for years, period in data["odds"].items():
+        shares = [share for _, share, _ in period["rows"]]
+        assert shares == sorted(shares, reverse=True)
+        column = repayment[f"repaid_within_{years}_years"]
+        assert {area: share for area, share, _ in period["rows"]} == column.to_dict()
+        assert f"within {years} years" in period["title"]
+    assert data["start"] == page.slug(
+        published["debt"].set_index("area")["remaining_debt_2026_mm"].idxmax()
+    )
+
+
+def test_embedded_json_is_valid_with_missing_values(html: str) -> None:
+    data = embedded_data(html)
+    assert len(data["areas"]) == 12
+    assert [page.slug(NAMES[3]), 0.0, "no data"] in data["odds"]["30"]["rows"]
+
+
+def test_inserted_text_is_escaped() -> None:
+    hostile = "</script><img src=x>&"
+    encoded = page.safe_json({"name": hostile})
+    assert not re.search("[<>&]", encoded)
+    assert json.loads(encoded) == {"name": hostile}
+    tables = make_tables()
+    for table in tables.values():
+        if "area" in table:
+            table["area"] = table["area"].replace(NAMES[5], hostile)
+    built = report.build_page(tables, [charts.Chart("a.png", hostile, hostile)])
+    assert "<img" not in built
+    assert "&lt;/script&gt;&lt;img src=x&gt;&amp;" in built
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "share", "note", "parts"),
+    [
+        (100.0, 70.0, 0.3, "30% repaid", ["owed", "back"]),
+        (100.0, 0.0, 1.4, "Fully repaid", ["back"]),
+        (100.0, 120.0, -0.2, "Debt grew by 20 mm", ["owed", "grew"]),
+        (0.0, 0.0, np.nan, "no debt", []),
+        (0.0, 15.0, np.nan, "New debt of 15 mm", ["grew"]),
+        (np.nan, np.nan, np.nan, "no data", []),
+    ],
+)
+def test_special_cases(
+    before: float, after: float, share: float, note: str, parts: list[str]
+) -> None:
+    assert page.change_note(before, after, share) == note
+    drawn = page.bars(before, after, 200.0)
+    assert re.findall(r'class="(\w+)"', drawn) == parts
+    row = pd.Series(
+        {
+            "area": "A",
+            "debt_2025_mm": before,
+            "remaining_debt_2026_mm": after,
+            "repaid_share": share,
+            "debt_2025_months_of_normal_rain": before / 10,
+        }
+    )
+    sentence = page.area_sentence(row)
+    assert "nan" not in sentence
+    assert ("still owed" in sentence) == (note == "30% repaid")
+    assert ("the debt grew" in sentence) == note.startswith("Debt grew")
+
+
+@pytest.mark.parametrize(
+    ("remaining", "expected"),
+    [
+        ([5.0, 5.0], "The rain debt didn\N{RIGHT SINGLE QUOTATION MARK}t."),
+        ([5.0, 0.0], "1 of 2 areas still owe rain."),
+        ([0.0, 0.0], "The rain debt is repaid."),
+        ([5.0, np.nan], "The rain debt didn\N{RIGHT SINGLE QUOTATION MARK}t."),
+    ],
+)
+def test_headline_follows_the_values(remaining: list[float], expected: str) -> None:
+    debt = pd.DataFrame({"remaining_debt_2026_mm": remaining})
+    assert page.build_headline(debt)[1] == expected
+
+
+def test_balance_above_normal_is_drawn_above_the_line() -> None:
+    values = [50.0, -100.0, -50.0, -150.0, -100.0, -120.0, -100.0, -40.0]
+    chart = page.balance_chart(pd.Series(values, index=range(2019, 2027)))
+    assert "deepest at the end of 2021/22: 150 mm" in chart
+    assert chart.count('class="plus"') == 1
+    assert '<i class="plus" style="--s:0.2500">' in chart
+    assert "never fell below normal" in page.balance_chart(
+        pd.Series([10.0] * 8, index=range(2019, 2027))
+    )
+
+
+def test_panel_says_in_words_that_the_debt_grew(real_page: str) -> None:
+    panel = real_page.split('data-panel="moulouya"')[1].split("</article>")[0]
+    assert "<dd>Nothing, the debt grew</dd>" in panel
+    assert "so the debt grew to" in panel
+
+
+def test_every_limit_and_credit_is_kept(
+    real_page: str, published: dict[str, pd.DataFrame]
+) -> None:
+    text = " ".join(visible_text(real_page).split())
+    sentences = [
+        *[limit for _, limit in report.KEY_LIMITS],
+        *report.build_limits(published),
+        *report.build_method(),
+        *report.build_answer(published["debt"], published["repayment"]),
+        report.trend_sentence(published["trends"]),
+        report.QUESTION,
+        report.POWER_ACKNOWLEDGEMENT,
+        "Weather data by Open-Meteo.com",
+        "CC BY 4.0",
+        "Archivo",
+        "SIL Open Font License",
+    ]
+    for sentence in sentences:
+        assert sentence in text
+
+
+def test_font_and_licence_exist_and_sizes_stay_small(real_page: str) -> None:
+    font = config.DOCS_DIR / "fonts" / "archivo.woff2"
+    assert font.read_bytes().startswith(b"wOF2")
+    licence = (config.DOCS_DIR / "fonts" / "OFL.txt").read_text(encoding="utf-8")
+    assert "SIL Open Font License, Version 1.1" in licence
+    size = len(real_page.encode())
+    assert size < 150_000
+    assert size + font.stat().st_size < 250_000
+    assert len(page.asset("script.js").encode()) < 15_000
+
+
+def test_published_page_is_up_to_date(real_page: str) -> None:
+    saved = (config.DOCS_DIR / "index.html").read_text(encoding="utf-8")
+    without_alt = re.compile(r'<meta property="og:image:alt"[^>]*>')
+    assert without_alt.sub("", saved) == without_alt.sub("", real_page)
 
 
 def test_page_numbers_follow_the_tables(docs: Path) -> None:

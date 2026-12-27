@@ -90,10 +90,12 @@ src/raindebt/
   debt.py        rain debt and drought indices
   stats.py       trends, repayment scenarios and robustness
   charts.py      figures
-  report.py      web page
+  report.py      page text and assembly
+  page.py        page charts and tables
+  web/           page template, style and script
 tests/           tests on synthetic data, and checks of this documentation
 data/processed/  result tables
-docs/            web page, figures, method and data dictionary
+docs/            web page, font, figures, method and data dictionary
 ```
 
 ## Limits
@@ -124,5 +126,6 @@ Both sources were downloaded on 26 December 2026.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The weather data keeps the terms of its
+The code is under the [MIT licence](LICENSE). The Archivo typeface is under the
+[SIL Open Font License 1.1](docs/fonts/OFL.txt). The weather data keeps the terms of its
 providers.
