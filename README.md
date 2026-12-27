@@ -4,7 +4,7 @@ Morocco declared its seven-year drought over in January 2026. How much rainfall
 deficit built up in 12 farming areas since September 2018, how much did 2025/26
 repay, and how long could full repayment take?
 
-Status: in development. No results yet.
+Status: in development. Results are computed but not yet written up here.
 
 ## Definitions
 
@@ -48,6 +48,10 @@ ERA5 is a weather model constrained by observations, not a set of rain gauges. E
 value describes a grid cell of about 25 km, so local rainfall can differ. The results
 have not been checked against Moroccan station records.
 
+ET0 looks low for Abda and Loukkos (about 850 and 950 mm a year, against 1,235 mm or
+more elsewhere). Both are near the coast, where a coarse NASA POWER cell may include
+sea and narrow the daily temperature range. This does not affect the rain debt.
+
 ### Cleaning rules
 
 - Missing rain is never filled. Negative rain is reported and treated as missing.
@@ -63,8 +67,28 @@ Files in `data/processed`:
 | `monthly.csv` | One row per area, hydrological year and month |
 | `quality_report.csv` | Problems found, per area |
 | `rain_source_comparison.csv` | NASA POWER against ERA5, per area and period |
+| `annual.csv` | Rain, evapotranspiration, anomalies, balance and indices per year |
+| `debt.csv` | Rain debt and repayment per area |
 
 In these files `rain_mm` is ERA5 and `rain_power_mm` is NASA POWER.
+
+`balance_mm` in `annual.csv` is empty before 2019, where the debt calculation starts.
+
+## Method
+
+- Normal rain is the mean annual rain of the baseline years.
+- Anomaly: annual rain minus normal rain.
+- Balance: running total of the anomalies from 2019, starting at 0. Rain debt is a
+  negative balance.
+- Repaid share: 2026 anomaly divided by the debt at the end of 2025. It is negative if
+  2026 was drier than normal, above 1 if 2026 brought more than the debt, and empty if
+  there was no debt.
+- 1 mm of rain is 10 m3 per hectare.
+- Reference evapotranspiration (ET0) uses the Hargreaves-Samani equation from FAO-56.
+- Drought indices rank the 45 years of each area, for rain and for rain minus ET0, and
+  convert the ranks to a normal scale centred on 0.
+
+Rain debt describes rainfall only, not dam or groundwater levels.
 
 ## Setup
 
@@ -84,6 +108,7 @@ python -m raindebt fetch --test   # print 10 days per source, save nothing
 python -m raindebt fetch          # download all areas, skip existing files
 python -m raindebt fetch --force  # download everything again
 python -m raindebt clean          # build the tables in data/processed
+python -m raindebt analyse        # compute the rain debt and drought indices
 pytest
 ```
 
