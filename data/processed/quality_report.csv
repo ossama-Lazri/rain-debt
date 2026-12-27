@@ -1,0 +1,13 @@
+area,duplicate_dates_era5,outside_period_era5,missing_days_era5,duplicate_dates_power,outside_period_power,missing_days_power,missing_rain,missing_power_rain,missing_temperature,negative_rain,extreme_rain,t_min_above_t_max,power_unsupported_storms,temperatures_filled,incomplete_months
+Loukkos,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Gharb,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0
+Zaer,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0
+Saiss,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0
+Chaouia,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0
+Doukkala,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0
+Abda,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0
+Tadla,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0
+Haouz,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0
+Souss,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0
+Moulouya,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0
+Tafilalet,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0

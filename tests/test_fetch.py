@@ -42,6 +42,14 @@ def make_payload(start: date = START, end: date = END) -> dict[str, Any]:
     }
 
 
+def make_era5_payload(start: date = START, end: date = END) -> dict[str, Any]:
+    days = pd.date_range(start, end).strftime("%Y-%m-%d").tolist()
+    return {
+        "daily_units": {"precipitation_sum": "mm"},
+        "daily": {"time": days, "precipitation_sum": [1.5] * len(days)},
+    }
+
+
 def make_response(payload: Any, status: int = 200) -> requests.Response:
     response = requests.Response()
     response.status_code = status
@@ -61,13 +69,13 @@ def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 def test_success_saves_each_area(tmp_path: Path, waits: list[float]) -> None:
     session = FakeSession(make_response(make_payload()), make_response(make_payload()))
-    fetch.fetch_all(session, config.AREAS[:2], tmp_path)
+    fetch.fetch_source(session, fetch.POWER, config.AREAS[:2], tmp_path)
 
     assert sorted(p.name for p in tmp_path.iterdir()) == ["gharb.json", "loukkos.json"]
     assert json.loads((tmp_path / "loukkos.json").read_text()) == make_payload()
-    assert waits == [fetch.PAUSE_SECONDS]
+    assert waits == [fetch.POWER.pause_seconds]
     assert session.calls[0] == {
-        "url": fetch.API_URL,
+        "url": fetch.POWER_URL,
         "timeout": 120,
         "params": {
             "parameters": "PRECTOTCORR,T2M,T2M_MAX,T2M_MIN",
@@ -95,17 +103,17 @@ def test_retry_after_temporary_failure(
     failure: requests.Response | Exception, tmp_path: Path, waits: list[float]
 ) -> None:
     session = FakeSession(failure, make_response(make_payload()))
-    fetch.fetch_all(session, [AREA], tmp_path)
+    fetch.fetch_source(session, fetch.POWER, [AREA], tmp_path)
 
     assert len(session.calls) == 2
     assert waits == [fetch.RETRY_WAITS_SECONDS[0]]
-    assert fetch.raw_path(AREA, tmp_path).exists()
+    assert fetch.POWER.path(AREA, tmp_path).exists()
 
 
 def test_gives_up_after_increasing_waits(tmp_path: Path, waits: list[float]) -> None:
     failures = [make_response({}, 429) for _ in range(5)]
     with pytest.raises(fetch.FetchError, match="gave up after 5 attempts"):
-        fetch.fetch_all(FakeSession(*failures), [AREA], tmp_path)
+        fetch.fetch_source(FakeSession(*failures), fetch.POWER, [AREA], tmp_path)
 
     assert waits == list(fetch.RETRY_WAITS_SECONDS)
     assert waits == sorted(set(waits))
@@ -114,7 +122,7 @@ def test_gives_up_after_increasing_waits(tmp_path: Path, waits: list[float]) -> 
 def test_422_shows_message_and_stops(tmp_path: Path, waits: list[float]) -> None:
     session = FakeSession(make_response({"messages": ["Bad latitude"]}, 422))
     with pytest.raises(fetch.FetchError, match="HTTP 422: Bad latitude"):
-        fetch.fetch_all(session, config.AREAS, tmp_path)
+        fetch.fetch_source(session, fetch.POWER, config.AREAS, tmp_path)
 
     assert len(session.calls) == 1
     assert waits == []
@@ -122,15 +130,15 @@ def test_422_shows_message_and_stops(tmp_path: Path, waits: list[float]) -> None
 
 
 def test_existing_file_is_skipped_unless_forced(tmp_path: Path) -> None:
-    path = fetch.raw_path(AREA, tmp_path)
+    path = fetch.POWER.path(AREA, tmp_path)
     path.write_text("existing")
 
     session = FakeSession(make_response(make_payload()))
-    fetch.fetch_all(session, [AREA], tmp_path)
+    fetch.fetch_source(session, fetch.POWER, [AREA], tmp_path)
     assert session.calls == []
     assert path.read_text() == "existing"
 
-    fetch.fetch_all(session, [AREA], tmp_path, force=True)
+    fetch.fetch_source(session, fetch.POWER, [AREA], tmp_path, force=True)
     assert len(session.calls) == 1
     assert json.loads(path.read_text()) == make_payload()
 
@@ -159,7 +167,7 @@ def other_unit(payload: dict[str, Any]) -> None:
     ("change", "message"),
     [
         (missing_parameter, "expected 'T2M' in properties.parameter"),
-        (missing_day, "1 absent .'20260830'"),
+        (missing_day, "1 absent .'2026-08-30'"),
         (text_value, "expected only numbers, got .*warm"),
         (null_value, "expected only numbers"),
         (other_unit, "expected unit mm/day, got 'inches'"),
@@ -171,7 +179,9 @@ def test_unexpected_structure_is_not_saved(
     payload = make_payload()
     change(payload)
     with pytest.raises(fetch.FetchError, match=message):
-        fetch.fetch_all(FakeSession(make_response(payload)), [AREA], tmp_path)
+        fetch.fetch_source(
+            FakeSession(make_response(payload)), fetch.POWER, [AREA], tmp_path
+        )
     assert list(tmp_path.iterdir()) == []
 
 
@@ -183,14 +193,62 @@ def test_fill_value(payload: dict[str, Any], expected: float) -> None:
     assert fetch.read_fill_value(payload) == expected
 
 
+def test_era5_is_saved_in_its_own_folder(tmp_path: Path) -> None:
+    session = FakeSession(make_response(make_era5_payload()))
+    fetch.fetch_source(session, fetch.ERA5, [AREA], tmp_path)
+
+    saved = json.loads((tmp_path / "era5" / "loukkos.json").read_text())
+    assert saved == make_era5_payload()
+    assert session.calls[0]["url"] == fetch.ERA5_URL
+    assert session.calls[0]["params"]["models"] == "era5"
+    assert session.calls[0]["params"]["start_date"] == "2026-08-29"
+
+
+def test_era5_null_is_a_missing_value() -> None:
+    payload = make_era5_payload()
+    payload["daily"]["precipitation_sum"][1] = None
+    frame = fetch.parse_era5(payload, START, END)
+    assert frame["precipitation_sum"].isna().tolist() == [False, True, False]
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value", "message"),
+    [
+        ("daily_units", "precipitation_sum", "inch", "expected unit mm, got 'inch'"),
+        ("daily", "precipitation_sum", [1.0], "3 days but 1 rain values"),
+        ("daily", "precipitation_sum", [1.0, "wet", 2.0], "expected only numbers"),
+        ("daily", "time", None, "expected lists"),
+        ("daily", "time", ["2026-08-29", "2026-08-29", "2026-08-31"], "1 repeated"),
+    ],
+)
+def test_unexpected_era5_structure_is_rejected(
+    section: str, key: str, value: Any, message: str
+) -> None:
+    payload = make_era5_payload()
+    payload[section][key] = value
+    with pytest.raises(fetch.FetchError, match=message):
+        fetch.parse_era5(payload, START, END)
+
+
+def test_era5_error_reason_is_shown(tmp_path: Path) -> None:
+    session = FakeSession(make_response({"error": True, "reason": "Bad date"}, 400))
+    with pytest.raises(fetch.FetchError, match="HTTP 400: Bad date"):
+        fetch.fetch_source(session, fetch.ERA5, [AREA], tmp_path)
+
+
 def test_test_mode_saves_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(config, "RAW_DIR", tmp_path)
-    session = FakeSession(make_response(make_payload(date(2026, 8, 22), END)))
+    start = date(2026, 8, 22)
+    session = FakeSession(
+        make_response(make_era5_payload(start, END)),
+        make_response(make_payload(start, END)),
+    )
     fetch.fetch_test(session)
 
     output = capsys.readouterr().out
-    assert "10 days" in output
-    assert "mm/day" in output
+    assert output.count("10 days") == 2
+    assert "precipitation_sum mm" in output
+    assert "PRECTOTCORR mm/day" in output
     assert list(tmp_path.iterdir()) == []

@@ -16,9 +16,55 @@ Status: in development. No results yet.
 
 ## Data
 
-Daily rainfall (PRECTOTCORR) and temperature (T2M, T2M_MAX, T2M_MIN) come from the
-[NASA POWER](https://power.larc.nasa.gov/) daily API. Raw responses are saved in
-`data/raw`, which is not committed.
+| Variable | Source |
+| --- | --- |
+| Rainfall used for all results | ERA5 reanalysis, through [Open-Meteo](https://open-meteo.com/) |
+| Temperature | [NASA POWER](https://power.larc.nasa.gov/) daily API |
+| Rainfall kept for comparison | NASA POWER, PRECTOTCORR |
+
+Raw responses are saved in `data/raw`, which is not committed.
+
+### Why not NASA POWER rainfall
+
+NASA POWER was the first choice for rainfall. Checks showed days that cannot be real,
+such as 550 mm in Tafilalet on 20 September 2021, when ERA5 has no rain. A storm of
+50 mm or more is called unsupported when ERA5 has less than 20% of its rain over the
+three days centred on it.
+
+| Hydrological years | NASA POWER storms | Unsupported |
+| --- | --- | --- |
+| 1982 to 2019 | 70 | 5 |
+| 2020 to 2025 | 33 | 25 |
+| 2026 | 1 | 0 |
+
+The errors are concentrated in the drought years and would hide part of the deficit.
+ERA5 replaces NASA POWER for the whole period, because changing source partway through
+would create an artificial break. The 2020 and 2026 limits were chosen after seeing
+the errors, so the table describes the problem and is not an independent test.
+
+### Limits
+
+ERA5 is a weather model constrained by observations, not a set of rain gauges. Each
+value describes a grid cell of about 25 km, so local rainfall can differ. The results
+have not been checked against Moroccan station records.
+
+### Cleaning rules
+
+- Missing rain is never filled. Negative rain is reported and treated as missing.
+- Daily rain above 200 mm is reported for review and left unchanged.
+- Temperature gaps of up to 3 days are interpolated within each area.
+- A month with fewer than 90% valid rain days has no rain total.
+
+Files in `data/processed`:
+
+| File | Content |
+| --- | --- |
+| `daily.csv.gz` | One row per area and day |
+| `monthly.csv` | One row per area, hydrological year and month |
+| `quality_report.csv` | Problems found, per area |
+| `rain_source_comparison.csv` | NASA POWER against ERA5, per area and period |
+
+In these files `rain_mm` is ERA5 and `rain_power_mm` is NASA POWER.
 
 ## Setup
 
@@ -34,9 +80,10 @@ python -m pip install -e ".[dev]"
 
 ```bash
 python -m raindebt info
-python -m raindebt fetch --test   # print 10 days for one area, save nothing
+python -m raindebt fetch --test   # print 10 days per source, save nothing
 python -m raindebt fetch          # download all areas, skip existing files
 python -m raindebt fetch --force  # download everything again
+python -m raindebt clean          # build the tables in data/processed
 pytest
 ```
 

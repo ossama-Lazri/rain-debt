@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import requests
 
-from raindebt import __version__, config, fetch
+from raindebt import __version__, clean, config, fetch
 
 
 def show_info(args: argparse.Namespace) -> int:
@@ -30,6 +30,16 @@ def run_fetch(args: argparse.Namespace) -> int:
             else:
                 fetch.fetch_all(session, force=args.force)
     except (fetch.FetchError, requests.RequestException, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def run_clean(args: argparse.Namespace) -> int:
+    """Build the processed tables from the raw files."""
+    try:
+        clean.run_clean()
+    except (clean.CleanError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
@@ -60,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"print {fetch.TEST_DAYS} days for one area and save nothing",
     )
     fetch_command.set_defaults(handler=run_fetch)
+
+    clean_command = commands.add_parser(
+        "clean", help="check the raw data and build the daily and monthly tables"
+    )
+    clean_command.set_defaults(handler=run_clean)
 
     return parser
 
