@@ -4,7 +4,9 @@ Morocco declared its seven-year drought over in January 2026. How much rainfall
 deficit built up in 12 farming areas since September 2018, how much did 2025/26
 repay, and how long could full repayment take?
 
-Status: in development. Results are computed but not yet written up here.
+Status: in development. Results: [docs/index.html](docs/index.html).
+
+![Rain balance of the 12 areas since September 2018](docs/figures/debt_ledger.png)
 
 ## Definitions
 
@@ -120,6 +122,7 @@ python -m raindebt fetch          # download all areas, skip existing files
 python -m raindebt fetch --force  # download everything again
 python -m raindebt clean          # build the tables in data/processed
 python -m raindebt analyse        # compute debt, trends and repayment scenarios
+python -m raindebt report         # draw the figures and build docs/index.html
 pytest
 ```
 

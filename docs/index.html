@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain Debt: Morocco after the drought</title>
+<meta name="description" content="All 12 farming areas still owe rain after 2025/26">
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #333; line-height: 1.6;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main, footer { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
+h1 { font-size: 2.25rem; line-height: 1.15; margin: 1rem 0 .5rem; }
+h2 { font-size: 1.4rem; line-height: 1.3; margin: 3rem 0 .75rem; }
+p, li { max-width: 44rem; }
+.question { font-size: 1.15rem; color: #555; }
+.answer { font-size: 1.15rem; border-left: 4px solid #018571; padding-left: 1rem; }
+.numbers { display: grid; gap: 1rem; margin: 2rem 0; padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.numbers div { display: flex; flex-direction: column-reverse;
+  justify-content: flex-end; border-top: 2px solid #ccc; padding-top: .75rem; }
+.numbers dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
+.numbers dt { color: #555; }
+figure { margin: 2.5rem 0; }
+img { display: block; width: 100%; min-width: 40rem; height: auto; }
+figcaption { color: #555; margin-top: .5rem; max-width: 44rem; }
+.scroll { overflow-x: auto; }
+.scroll:focus-visible, a:focus-visible { outline: 3px solid #018571;
+  outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; font-size: .925rem;
+  font-variant-numeric: tabular-nums; }
+caption { text-align: left; color: #555; padding-bottom: .5rem; }
+th, td { padding: .5rem .6rem; border-bottom: 1px solid #ddd; text-align: right;
+  vertical-align: bottom; }
+th:first-child { text-align: left; }
+tbody td { white-space: nowrap; }
+a { color: #016b5b; }
+footer { color: #555; border-top: 1px solid #ddd; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Rain Debt</h1>
+<p class="question">Morocco declared its seven-year drought over in January 2026. How much rainfall deficit built up in 12 farming areas since September 2018, how much did 2025/26 repay, and how long could full repayment take?</p>
+<h2>Answer</h2>
+<p class="answer">From September 2018 to August 2025, a rainfall deficit built up in all 12 areas, from 105 mm in Tafilalet to 1,114 mm in Loukkos. The 2025/26 season was wetter than normal in 11 of 12 areas and repaid a median of 26% of the debt, but all 12 areas still owe rain. If future years resemble the past, 10 of 12 areas have still not repaid after 30 years in more than half of the simulations, which are scenarios and not forecasts.</p>
+<dl class="numbers"><div><dt>of normal rain missing before 2025/26 (median area)</dt><dd>18 months</dd></div><div><dt>of the debt repaid by 2025/26 (median area)</dt><dd>26%</dd></div><div><dt>areas still in rain debt after 2025/26</dt><dd>12 of 12</dd></div><div><dt>areas repay within 30 years in at least half of simulations</dt><dd>2 of 12</dd></div></dl>
+<h2>Figures</h2>
+<figure><div class="scroll" role="region" aria-label="Figure 1" tabindex="0"><img src="figures/debt_ledger.png" alt="All 12 farming areas still owe rain after 2025/26. Twelve small bar charts of the rain balance of each area. The debt still owed ranges from 81 mm in Tafilalet to 785 mm in Loukkos."></div><figcaption>Bars going down mean a growing debt. A last bar shorter than the one before it means that part of the debt was repaid.</figcaption></figure><figure><div class="scroll" role="region" aria-label="Figure 2" tabindex="0"><img src="figures/repaid_share.png" alt="2025/26 repaid at most 40% of any area&#x27;s rain debt, and the debt grew in Moulouya. Horizontal bars of the debt and the share repaid by area: Gharb 40%, Haouz 39%, Tadla 35%, Loukkos 30%, Doukkala 29%, Saiss 27%, Chaouia 25%, Zaer 23%, Tafilalet 23%, Abda 22%, Souss 10%, Moulouya −6%."></div><figcaption>The full bar is the debt before the wet season. The percentage is the share repaid; a negative share means that the debt grew.</figcaption></figure><figure><div class="scroll" role="region" aria-label="Figure 3" tabindex="0"><img src="figures/drought_heatmap.png" alt="From 2018/19 to 2024/25, rain was below the area&#x27;s median in 67 of 84 cases. Grid of coloured cells, one row per area and one column per year, brown for dry and blue-green for wet. Since 2018/19, the driest year on average was 2021/22 and the wettest 2025/26."></div><figcaption>Each row is compared with its own history, so a dry year in a wet area and a dry year in a dry area have similar colours.</figcaption></figure><figure><div class="scroll" role="region" aria-label="Figure 4" tabindex="0"><img src="figures/repayment_odds.png" alt="Only 2 of 12 areas repay their debt within 30 years in at least half of simulations. Four panels of horizontal bars, one per time limit. Share of simulations repaid within 30 years: Tafilalet 71%, Gharb 52%, Saiss 48%, Haouz 46%, Chaouia 44%, Zaer 44%, Loukkos 37%, Tadla 36%, Doukkala 28%, Abda 26%, Souss 20%, Moulouya &lt;1%."></div><figcaption>The simulations redraw past years at random. They show what could happen if the future resembles the past.</figcaption></figure>
+<h2>All areas</h2>
+<div class="scroll" role="region" aria-labelledby="table-title" tabindex="0"><table><caption id="table-title">Rain debt and repayment by area</caption><thead><tr><th scope="col">Area</th><th scope="col">Normal rain (mm a year)</th><th scope="col">Debt before 2025/26 (mm)</th><th scope="col">Debt (months of normal rain)</th><th scope="col">Debt (m³ per hectare)</th><th scope="col">2025/26 compared with normal (mm)</th><th scope="col">Share repaid</th><th scope="col">Still owed (mm)</th><th scope="col">Repaid within 30 years</th><th scope="col">Half of simulations repaid after</th></tr></thead><tbody><tr><th scope="row">Loukkos</th><td>751</td><td>1,114</td><td>17.8</td><td>11,144</td><td>330</td><td>30%</td><td>785</td><td>37%</td><td>more than 30 years</td></tr><tr><th scope="row">Gharb</th><td>455</td><td>506</td><td>13.3</td><td>5,055</td><td>201</td><td>40%</td><td>305</td><td>52%</td><td>25 years</td></tr><tr><th scope="row">Zaer</th><td>451</td><td>566</td><td>15.1</td><td>5,663</td><td>132</td><td>23%</td><td>434</td><td>44%</td><td>more than 30 years</td></tr><tr><th scope="row">Saiss</th><td>480</td><td>512</td><td>12.8</td><td>5,116</td><td>140</td><td>27%</td><td>372</td><td>48%</td><td>more than 30 years</td></tr><tr><th scope="row">Chaouia</th><td>319</td><td>509</td><td>19.2</td><td>5,093</td><td>126</td><td>25%</td><td>383</td><td>44%</td><td>more than 30 years</td></tr><tr><th scope="row">Doukkala</th><td>258</td><td>581</td><td>27.1</td><td>5,813</td><td>166</td><td>29%</td><td>415</td><td>28%</td><td>more than 30 years</td></tr><tr><th scope="row">Abda</th><td>252</td><td>663</td><td>31.5</td><td>6,630</td><td>146</td><td>22%</td><td>517</td><td>26%</td><td>more than 30 years</td></tr><tr><th scope="row">Tadla</th><td>537</td><td>741</td><td>16.6</td><td>7,406</td><td>257</td><td>35%</td><td>484</td><td>36%</td><td>more than 30 years</td></tr><tr><th scope="row">Haouz</th><td>270</td><td>425</td><td>18.9</td><td>4,252</td><td>167</td><td>39%</td><td>258</td><td>46%</td><td>more than 30 years</td></tr><tr><th scope="row">Souss</th><td>254</td><td>650</td><td>30.8</td><td>6,505</td><td>65</td><td>10%</td><td>585</td><td>20%</td><td>more than 30 years</td></tr><tr><th scope="row">Moulouya</th><td>348</td><td>711</td><td>24.5</td><td>7,107</td><td>−46</td><td>−6%</td><td>757</td><td>&lt;1%</td><td>more than 30 years</td></tr><tr><th scope="row">Tafilalet</th><td>116</td><td>105</td><td>10.9</td><td>1,049</td><td>24</td><td>23%</td><td>81</td><td>71%</td><td>9 years</td></tr></tbody></table></div>
+<h2>Trends</h2>
+<p>Annual rain shows no clear evidence of a trend in any of the 12 areas since 1981/82. Water demand (reference evapotranspiration) is increasing in 6 of 12 areas (adjusted p-value below 0.05).</p>
+<h2>Method</h2>
+<ul><li>A hydrological year runs from 1 September to 31 August. Normal rain is the mean of 1990/91 to 2019/20.</li><li>Each year&#x27;s difference from normal is added to a running balance that starts at 0 in September 2018. A negative balance is a rain debt.</li><li>The repaid share is the extra rain of 2025/26 divided by the debt before it.</li><li>The drought index ranks the 45 years of each area and converts the ranks to a scale centred on 0.</li><li>The repayment scenarios add randomly drawn past years to the 2025/26 balance, 10,000 times over 30 years. All areas use the same drawn year. A debt counts as repaid once the balance reaches 0, even if a later dry year creates a debt.</li><li>Rainfall comes from the ERA5 reanalysis, through Open-Meteo. Temperature, used for water demand, comes from NASA POWER.</li></ul>
+<h2>Limits</h2>
+<ul><li>Rain debt describes rainfall only, not dam or groundwater levels.</li><li>ERA5 is a weather model constrained by observations, not a set of rain gauges. The results have not been checked against Moroccan station records.</li><li>NASA POWER rainfall was rejected. In hydrological years 2020-2025, 25 of its 33 daily totals of 50 mm or more had less than 20% of that rain in ERA5 around the same date.</li><li>Water demand may be too low near the coast, where a temperature grid cell can include sea. This does not affect the rain debt.</li><li>Each farming area is represented by one point, so rain can differ within it.</li><li>The scenarios treat years as independent and assume that the past represents the future. They do not include further climate change.</li><li>When drawing only from the most recent 20 years, all 12 areas are still in debt, and 3 of 12 repay within 30 years in at least half of simulations, against 2 of 12 in the main scenario.</li><li>When using 1981/82 to 2010/11 as normal, all 12 areas are still in debt, and 0 of 12 repay within 30 years in at least half of simulations, against 2 of 12 in the main scenario.</li><li>The 2025/26 season was drier than normal in Moulouya, so the end of the declared drought does not describe every area.</li></ul>
+</main>
+<footer>
+<p>Data: ERA5 rainfall through <a href="https://open-meteo.com/">Open-Meteo</a>;
+temperature from <a href="https://power.larc.nasa.gov/">NASA POWER</a>.</p>
+</footer>
+</body>
+</html>

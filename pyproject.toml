@@ -36,3 +36,5 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "NPY", "PD"]
+# pivot is kept because, unlike pivot_table, it refuses duplicate keys.
+ignore = ["PD010"]

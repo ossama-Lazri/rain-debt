@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import requests
 
-from raindebt import __version__, clean, climate, config, debt, fetch, stats
+from raindebt import __version__, clean, climate, config, debt, fetch, report, stats
 
 
 def show_info(args: argparse.Namespace) -> int:
@@ -56,6 +56,16 @@ def run_analyse(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_report(args: argparse.Namespace) -> int:
+    """Build the figures and the web page from the processed tables."""
+    try:
+        report.run_report()
+    except (report.ReportError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the parser; each subcommand sets `handler` to its function."""
     parser = argparse.ArgumentParser(
@@ -91,6 +101,11 @@ def build_parser() -> argparse.ArgumentParser:
         "analyse", help="compute the rain debt, trends and repayment scenarios"
     )
     analyse_command.set_defaults(handler=run_analyse)
+
+    report_command = commands.add_parser(
+        "report", help="draw the figures and build the web page in docs"
+    )
+    report_command.set_defaults(handler=run_report)
 
     return parser
 
