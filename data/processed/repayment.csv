@@ -1,0 +1,13 @@
+area,scenario,balance_2026_mm,mean_sampled_anomaly_mm,repaid_within_5_years,repaid_within_10_years,repaid_within_20_years,repaid_within_30_years,median_years
+Loukkos,main,-784.7333,-13.7722,0.0786,0.1841,0.3043,0.3712,more than 30
+Gharb,main,-304.8067,-8.1144,0.2184,0.3458,0.4659,0.5236,25
+Zaer,main,-434.4733,-0.7667,0.0768,0.2016,0.3519,0.4391,more than 30
+Saiss,main,-372.0533,-3.4467,0.1290,0.2587,0.3988,0.4750,more than 30
+Chaouia,main,-383.4800,0.5211,0.0647,0.1848,0.3428,0.4419,more than 30
+Doukkala,main,-415.0067,-4.3578,0.0307,0.0985,0.2055,0.2792,more than 30
+Abda,main,-517.3533,-4.7389,0.0241,0.0839,0.1880,0.2571,more than 30
+Tadla,main,-483.9867,-7.0967,0.0660,0.1625,0.2894,0.3596,more than 30
+Haouz,main,-257.9933,-1.3722,0.0999,0.2282,0.3744,0.4562,more than 30
+Souss,main,-585.2133,-5.4444,0.0135,0.0509,0.1310,0.1974,more than 30
+Moulouya,main,-756.5467,-24.6500,0.0000,0.0000,0.0004,0.0010,more than 30
+Tafilalet,main,-81.0933,0.0989,0.4024,0.5340,0.6508,0.7104,9

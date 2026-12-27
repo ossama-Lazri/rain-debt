@@ -164,8 +164,8 @@ def print_indices(rain_index: np.ndarray, balance_index: np.ndarray) -> None:
         print(frame.round(1).to_string())
 
 
-def run_analysis(folder: Path = config.PROCESSED_DIR) -> None:
-    """Compute, save and print the annual results and the rain debt."""
+def run_analysis(folder: Path = config.PROCESSED_DIR) -> tuple[np.ndarray, np.ndarray]:
+    """Compute, save and print the rain debt; return annual rain and ET0."""
     rain = load_rain_cube(folder).sum(axis=2)
     et0 = load_annual_et0(folder)
     surplus = rain - et0
@@ -199,3 +199,4 @@ def run_analysis(folder: Path = config.PROCESSED_DIR) -> None:
     print_indices(rain_index, balance_index)
     print("\nRain debt describes rainfall only, not dam or groundwater levels.")
     print(f"Saved annual.csv and debt.csv to {folder}")
+    return rain, et0

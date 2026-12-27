@@ -69,6 +69,9 @@ Files in `data/processed`:
 | `rain_source_comparison.csv` | NASA POWER against ERA5, per area and period |
 | `annual.csv` | Rain, evapotranspiration, anomalies, balance and indices per year |
 | `debt.csv` | Rain debt and repayment per area |
+| `trends.csv` | Trend tests for annual rain and ET0 |
+| `repayment.csv` | Main repayment scenario |
+| `robustness.csv` | Main and alternative scenarios |
 
 In these files `rain_mm` is ERA5 and `rain_power_mm` is NASA POWER.
 
@@ -87,6 +90,14 @@ In these files `rain_mm` is ERA5 and `rain_power_mm` is NASA POWER.
 - Reference evapotranspiration (ET0) uses the Hargreaves-Samani equation from FAO-56.
 - Drought indices rank the 45 years of each area, for rain and for rain minus ET0, and
   convert the ranks to a normal scale centred on 0.
+- Trends from 1982 to 2026 use the Mann-Kendall test and the Theil-Sen slope, with
+  Benjamini-Hochberg adjusted p-values across the 12 areas.
+- Repayment scenarios add randomly drawn past years to the 2026 balance, 10,000 times
+  over 30 years. All areas use the same drawn year. Repaid means that the balance
+  reached 0 at least once.
+
+The scenarios treat years as independent and assume that the past represents the
+future. They are not forecasts.
 
 Rain debt describes rainfall only, not dam or groundwater levels.
 
@@ -108,7 +119,7 @@ python -m raindebt fetch --test   # print 10 days per source, save nothing
 python -m raindebt fetch          # download all areas, skip existing files
 python -m raindebt fetch --force  # download everything again
 python -m raindebt clean          # build the tables in data/processed
-python -m raindebt analyse        # compute the rain debt and drought indices
+python -m raindebt analyse        # compute debt, trends and repayment scenarios
 pytest
 ```
 

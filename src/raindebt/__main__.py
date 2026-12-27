@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import requests
 
-from raindebt import __version__, clean, climate, config, debt, fetch
+from raindebt import __version__, clean, climate, config, debt, fetch, stats
 
 
 def show_info(args: argparse.Namespace) -> int:
@@ -46,9 +46,10 @@ def run_clean(args: argparse.Namespace) -> int:
 
 
 def run_analyse(args: argparse.Namespace) -> int:
-    """Compute the rain debt and drought indices from the processed tables."""
+    """Compute debt, indices, trends and scenarios from the processed tables."""
     try:
-        debt.run_analysis()
+        rain, et0 = debt.run_analysis()
+        stats.run_statistics(rain, et0)
     except (climate.AnalysisError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -87,7 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     clean_command.set_defaults(handler=run_clean)
 
     analyse_command = commands.add_parser(
-        "analyse", help="compute the rain debt and the drought indices"
+        "analyse", help="compute the rain debt, trends and repayment scenarios"
     )
     analyse_command.set_defaults(handler=run_analyse)
 
