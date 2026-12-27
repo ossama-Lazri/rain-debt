@@ -68,6 +68,10 @@ QUESTION = typeset(
     "Quelle part la campagne 2025/26 a-t-elle remboursée ? Combien de temps "
     "faudrait-il pour tout rembourser ?"
 )
+MEDIAN = typeset(
+    "La médiane partage les zones en deux : la moitié est au-dessus, l'autre moitié en "
+    "dessous."
+)
 TITLE = typeset("Dette de pluie : le Maroc après la sécheresse")
 # Limites affichées directement, chacune avec un nom court.
 KEY_LIMITS = (
@@ -211,7 +215,12 @@ def trend_sentence(trends: pd.DataFrame) -> str:
     rising = count(demand["conclusion"].eq("increasing"))
     falling = demand.loc[demand["conclusion"].eq("decreasing"), "area"].tolist()
     since = f"Depuis {season(config.STUDY_YEARS[0])}"
-    if unclear[0]:
+    if unclear[0] == unclear[1]:
+        first = (
+            f"{since}, aucune tendance clairement établie n'apparaît pour la pluie "
+            f"annuelle dans {areas(*unclear)}."
+        )
+    elif unclear[0]:
         subject = areas_verb(*unclear, "a", "ont", negative=True)
         first = (
             f"{since}, {subject} pas de tendance clairement établie pour la pluie "
@@ -414,6 +423,7 @@ def build_page(tables: dict[str, pd.DataFrame], charts: list[Chart]) -> str:
         csv_name=CSV_NAME,
         key_limits=build_key_limits(),
         answer=f"<p>{text(QUESTION)}</p><p>{text(answer)}</p>"
+        f"<p>{text(MEDIAN)}</p>"
         f"{as_list(build_key_numbers(debt, repayment))}",
         method=as_list(build_method()),
         first_season=season(config.STUDY_YEARS[0]),

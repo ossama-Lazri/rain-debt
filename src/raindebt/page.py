@@ -123,26 +123,27 @@ def build_headline(debt: pd.DataFrame) -> list[str]:
 
 
 def build_lead(debt: pd.DataFrame) -> str:
-    """Donner le résultat principal et expliquer ses deux termes."""
+    """Donner le résultat principal en deux phrases."""
     owing = debt["remaining_debt_2026_mm"].dropna().gt(0)
     share = debt["repaid_share"].median()
     year = season(config.RECOVERY_YEAR)
     result = capital(still_in_debt(int(owing.sum()), len(owing)))
     if pd.isna(share):
         return typeset(f"{result} après la campagne agricole {year}.")
+    repaid = "n'a remboursé que" if 0 <= share < 0.5 else "a remboursé"
     return typeset(
-        f"La campagne agricole {year} (du 1er septembre au 31 août) a remboursé "
-        f"{percent(share)} de la dette en médiane : la moitié des zones est au-dessus, "
-        f"l'autre moitié en dessous. {result}."
+        f"La campagne {year} {repaid} {percent(share)} de la dette dans une zone "
+        f"typique (médiane). {result}."
     )
 
 
 def build_definition() -> str:
-    """Expliquer la dette de pluie et son unité."""
+    """Expliquer la dette de pluie, la campagne agricole et le millimètre."""
     return typeset(
         "La dette de pluie, c'est la pluie qui a manqué depuis septembre "
-        f"{config.DROUGHT_YEARS[0] - 1} par rapport à la normale. Un millimètre (mm) "
-        "correspond à un litre d'eau par mètre carré."
+        f"{config.DROUGHT_YEARS[0] - 1} par rapport à la normale. Une campagne "
+        "agricole va du 1er septembre au 31 août. Un millimètre (mm) correspond "
+        "à un litre d'eau par mètre carré."
     )
 
 

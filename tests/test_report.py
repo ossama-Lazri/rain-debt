@@ -371,6 +371,30 @@ def test_headline_follows_the_values(remaining: list[float], expected: str) -> N
     assert page.build_headline(debt)[1] == expected
 
 
+@pytest.mark.parametrize(
+    ("share", "expected"),
+    [
+        (0.264, "n'a remboursé que 26 % de la dette"),
+        (0.5, "2025/26 a remboursé 50 % de la dette"),
+        (1.2, "2025/26 a remboursé 120 % de la dette"),
+        (np.nan, "ont encore une dette de pluie après la campagne agricole 2025/26."),
+    ],
+)
+def test_lead_follows_the_values(share: float, expected: str) -> None:
+    debt = pd.DataFrame({"remaining_debt_2026_mm": [5.0, 5.0], "repaid_share": share})
+    lead = page.build_lead(debt)
+    assert typeset(expected) in lead
+    assert ("(médiane)" in lead) == np.isfinite(share)
+
+
+def test_terms_are_explained_in_their_place(real_page: str) -> None:
+    hero = real_page.split('<div class="depth">')[0]
+    assert "Une campagne agricole va du 1er septembre au 31 août." in hero
+    assert report.MEDIAN not in hero
+    details = real_page.split("La question et la réponse complète</summary>")[1]
+    assert report.MEDIAN in details.split("</details>")[0]
+
+
 def test_balance_above_normal_is_drawn_above_the_line() -> None:
     values = [50.0, -100.0, -50.0, -150.0, -100.0, -120.0, -100.0, -40.0]
     chart = page.balance_chart(pd.Series(values, index=range(2019, 2027)))
@@ -399,6 +423,7 @@ def test_every_limit_and_credit_is_kept(
         *report.build_answer(published["debt"], published["repayment"]),
         report.trend_sentence(published["trends"]),
         report.QUESTION,
+        report.MEDIAN,
         report.POWER_ACKNOWLEDGEMENT,
         "Données météo par Open-Meteo.com",
         "CC BY 4.0",
@@ -504,6 +529,17 @@ def test_trend_sentence_reports_increases_and_decreases() -> None:
     assert expected in sentence
     assert "Gharb" not in sentence
     assert "résultat de la zone Abda est incertain" in sentence
+
+
+def test_trend_sentence_when_no_area_has_a_rain_trend() -> None:
+    trends = make_trends({"Souss": "increasing", "Gharb": "increasing"})
+    expected = typeset(
+        "Depuis 1981/82, aucune tendance clairement établie n'apparaît pour la pluie "
+        "annuelle dans les 2 zones."
+    )
+    assert report.trend_sentence(trends).startswith(expected)
+    trends.loc[0, "conclusion"] = "increasing"
+    assert "1 des 2 zones n’a pas de tendance" in report.trend_sentence(trends)
 
 
 def test_trend_sentence_warns_about_sea_only_when_abda_decreases() -> None:

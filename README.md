@@ -3,7 +3,7 @@
 [![CI](https://github.com/ossama-Lazri/rain-debt/actions/workflows/ci.yml/badge.svg)](https://github.com/ossama-Lazri/rain-debt/actions/workflows/ci.yml)
 
 Le Maroc a annoncé en janvier 2026 [la fin de sept ans de
-sécheresse](https://cyprus-mail.com/2026/01/12/morocco-declares-end-of-seven-year-drought-after-winter-rains).
+sécheresse](https://maroc.ma/fr/actualites/le-maroc-sort-dune-secheresse-de-sept-ans-la-faveur-des-dernieres-precipitations).
 Quel déficit de pluie s’est accumulé dans 12 zones agricoles depuis septembre 2018 ?
 Quelle part la campagne 2025/26 a-t-elle remboursée ? Combien de temps faudrait-il pour
 tout rembourser ?

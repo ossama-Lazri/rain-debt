@@ -49,6 +49,7 @@ def test_readme_answer_matches_the_results() -> None:
     tables = report.load_tables(config.PROCESSED_DIR)
     answer = " ".join(report.build_answer(tables["debt"], tables["repayment"]))
     assert " ".join(answer.split()) in " ".join(README.split())
+    assert " ".join(report.MEDIAN.split()) in " ".join(README.split())
 
 
 def test_start_year_range_in_the_documents_matches_the_results() -> None:
