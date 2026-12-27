@@ -47,10 +47,9 @@ class Scenario:
 
 
 MAIN = Scenario("main", config.BASELINE_YEARS, ALL_YEARS)
-ALTERNATIVES = (
-    Scenario("recent 20 years sampled", config.BASELINE_YEARS, RECENT_YEARS),
-    Scenario("baseline 1982-2011", EARLY_BASELINE, ALL_YEARS),
-)
+RECENT = Scenario("recent 20 years sampled", config.BASELINE_YEARS, RECENT_YEARS)
+EARLY = Scenario("baseline 1982-2011", EARLY_BASELINE, ALL_YEARS)
+ALTERNATIVES = (RECENT, EARLY)
 
 
 def year_slice(years: range) -> slice:
@@ -240,7 +239,7 @@ def run_statistics(
     main = run_scenario(rain, MAIN)
     others = [run_scenario(rain, scenario) for scenario in ALTERNATIVES]
 
-    trends.to_csv(folder / "trends.csv", index=False, float_format="%.4f")
+    trends.to_csv(folder / "trends.csv", index=False, float_format="%.6g")
     main.to_csv(folder / "repayment.csv", index=False, float_format="%.4f")
     robustness = pd.concat([main, *others], ignore_index=True)
     robustness.to_csv(folder / "robustness.csv", index=False, float_format="%.4f")

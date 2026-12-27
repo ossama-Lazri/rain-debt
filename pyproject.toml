@@ -18,6 +18,10 @@ dependencies = [
     "requests>=2.32",
 ]
 
+[project.urls]
+Homepage = "https://ossama-lazri.github.io/rain-debt/"
+Repository = "https://github.com/ossama-Lazri/rain-debt"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
@@ -29,6 +33,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error"]
 
 [tool.ruff]
 line-length = 88

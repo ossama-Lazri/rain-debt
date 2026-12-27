@@ -18,9 +18,11 @@ from raindebt.charts import (
 )
 from raindebt.clean import MIN_SUPPORT_SHARE, STORM_MM
 from raindebt.stats import (
+    EARLY,
     HORIZON_YEARS,
     MAIN,
     NO_TREND_EVIDENCE,
+    RECENT,
     SIGNIFICANCE,
     SIMULATIONS,
 )
@@ -34,6 +36,12 @@ TABLES = (
     "rain_source_comparison",
 )
 LAST = f"repaid_within_{HORIZON_YEARS}_years"
+REPOSITORY = "https://github.com/ossama-Lazri/rain-debt"
+POWER_ACKNOWLEDGEMENT = (
+    "The data was obtained from the National Aeronautics and Space Administration "
+    "(NASA) Langley Research Center (LaRC) Prediction of Worldwide Energy Resource "
+    "(POWER) Project funded through the NASA Earth Science/Applied Science Program."
+)
 QUESTION = (
     "Morocco declared its seven-year drought over in January 2026. How much rainfall "
     "deficit built up in 12 farming areas since September 2018, how much did 2025/26 "
@@ -247,8 +255,9 @@ def trend_sentence(trends: pd.DataFrame) -> str:
 def robustness_sentences(robustness: pd.DataFrame) -> list[str]:
     """State how the main conclusions hold in each alternative scenario."""
     labels = {
-        "recent 20 years sampled": "drawing only from the most recent 20 years",
-        "baseline 1982-2011": "using 1981/82 to 2010/11 as normal",
+        RECENT.name: f"drawing only from the most recent {len(RECENT.sampled)} years",
+        EARLY.name: f"using {season(EARLY.baseline[0])} to "
+        f"{season(EARLY.baseline[-1])} as normal",
     }
     main = robustness[robustness["scenario"] == MAIN.name]
     sentences = []
@@ -256,7 +265,7 @@ def robustness_sentences(robustness: pd.DataFrame) -> list[str]:
         if name == MAIN.name:
             continue
         sentences.append(
-            f"When {labels.get(name, name)}, {areas(table['balance_2026_mm'].lt(0))} "
+            f"When {labels[name]}, {areas(table['balance_2026_mm'].lt(0))} "
             f"are still in debt, and {out_of(table[LAST].ge(0.5))} repay within "
             f"{HORIZON_YEARS} years in at least half of simulations, against "
             f"{out_of(main[LAST].ge(0.5))} in the main scenario."
@@ -284,15 +293,17 @@ def build_limits(tables: dict[str, pd.DataFrame]) -> list[str]:
     """List the limits of the study."""
     grew = tables["debt"].loc[tables["debt"]["repaid_share"].lt(0), "area"].tolist()
     limits = [
-        "Rain debt describes rainfall only, not dam or groundwater levels.",
-        "ERA5 is a weather model constrained by observations, not a set of rain "
-        "gauges. The results have not been checked against Moroccan station records.",
+        "Rain debt describes rainfall only. It does not measure dams, rivers or "
+        "groundwater.",
+        "ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have "
+        "not been checked against Moroccan station records.",
+        "Mountain snow is poorly captured.",
         source_sentence(tables["rain_source_comparison"]),
         "Water demand may be too low near the coast, where a temperature grid cell can "
         "include sea. This does not affect the rain debt.",
         "Each farming area is represented by one point, so rain can differ within it.",
-        "The scenarios treat years as independent and assume that the past represents "
-        "the future. They do not include further climate change.",
+        "The simulations are not forecasts. They treat years as independent and "
+        "assume that the past represents the future, without further climate change.",
         *robustness_sentences(tables["robustness"]),
     ]
     if grew:
@@ -352,8 +363,12 @@ def build_page(tables: dict[str, pd.DataFrame], charts: list[Chart]) -> str:
 {as_list(build_limits(tables))}
 </main>
 <footer>
-<p>Data: ERA5 rainfall through <a href="https://open-meteo.com/">Open-Meteo</a>;
-temperature from <a href="https://power.larc.nasa.gov/">NASA POWER</a>.</p>
+<p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>: ERA5 rainfall,
+summed and analysed by this project, under
+<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+<p>{escape(POWER_ACKNOWLEDGEMENT)}
+<a href="https://power.larc.nasa.gov/">NASA POWER</a> provides the temperatures.</p>
+<p><a href="{REPOSITORY}">Code, method and data</a></p>
 </footer>
 </body>
 </html>

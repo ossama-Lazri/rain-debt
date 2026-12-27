@@ -1,131 +1,126 @@
 # Rain Debt
 
-Morocco declared its seven-year drought over in January 2026. How much rainfall
-deficit built up in 12 farming areas since September 2018, how much did 2025/26
-repay, and how long could full repayment take?
+[![CI](https://github.com/ossama-Lazri/rain-debt/actions/workflows/ci.yml/badge.svg)](https://github.com/ossama-Lazri/rain-debt/actions/workflows/ci.yml)
 
-Status: in development. Results: [docs/index.html](docs/index.html).
+Morocco [declared its seven-year drought over in January 2026](https://cyprus-mail.com/2026/01/12/morocco-declares-end-of-seven-year-drought-after-winter-rains).
+How much rainfall deficit built up in 12 farming areas since September 2018, how much
+did 2025/26 repay, and how long could full repayment take?
 
-![Rain balance of the 12 areas since September 2018](docs/figures/debt_ledger.png)
+## Answer
 
-## Definitions
+From September 2018 to August 2025, a rainfall deficit built up in all 12 areas, from
+105 mm in Tafilalet to 1,114 mm in Loukkos. The 2025/26 season was wetter than normal in
+11 of 12 areas and repaid a median of 26% of the debt, but all 12 areas still owe rain.
+If future years resemble the past, 10 of 12 areas have still not repaid after 30 years
+in more than half of the simulations, which are scenarios and not forecasts.
 
-- A hydrological year runs from 1 September to 31 August and is named by its end
-  year: 2025/26 is 2026.
-- Study period: 1 September 1981 to 31 August 2026 (45 hydrological years).
-- Baseline: hydrological years 1991 to 2020.
-- Each farming area is represented by a single point.
+**[See the full results on the web page](https://ossama-lazri.github.io/rain-debt/)**
 
-## Data
+![Rain balance of the 12 areas since September 2018. All 12 are still in debt.](docs/figures/debt_ledger.png)
 
-| Variable | Source |
+## Key results
+
+| Area | Normal rain (mm a year) | Debt before 2025/26 (mm) | Months of normal rain | 2025/26 vs normal (mm) | Repaid | Still owed (mm) | Repaid within 30 years |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Loukkos | 751 | 1,114 | 17.8 | 330 | 30% | 785 | 37% |
+| Gharb | 455 | 506 | 13.3 | 201 | 40% | 305 | 52% |
+| Zaer | 451 | 566 | 15.1 | 132 | 23% | 434 | 44% |
+| Saiss | 480 | 512 | 12.8 | 140 | 27% | 372 | 48% |
+| Chaouia | 319 | 509 | 19.2 | 126 | 25% | 383 | 44% |
+| Doukkala | 258 | 581 | 27.1 | 166 | 29% | 415 | 28% |
+| Abda | 252 | 663 | 31.5 | 146 | 22% | 517 | 26% |
+| Tadla | 537 | 741 | 16.6 | 257 | 35% | 484 | 36% |
+| Haouz | 270 | 425 | 18.9 | 167 | 39% | 258 | 46% |
+| Souss | 254 | 650 | 30.8 | 65 | 10% | 585 | 20% |
+| Moulouya | 348 | 711 | 24.5 | −46 | −6% | 757 | <1% |
+| Tafilalet | 116 | 105 | 10.9 | 24 | 23% | 81 | 71% |
+
+Normal is the mean annual rain of 1990/91 to 2019/20. A negative share means that the
+debt grew. The last column is the share of simulations that repay within 30 years.
+
+The number of areas that repay within 30 years in at least half of the simulations
+depends on the assumptions: 2 of 12 in the main scenario, 3 when only the most recent
+20 years are drawn, and 0 with a 1982 to 2011 baseline. All 12 areas are still in debt
+in every case.
+
+## How it works
+
+| Command | What it does |
 | --- | --- |
-| Rainfall used for all results | ERA5 reanalysis, through [Open-Meteo](https://open-meteo.com/) |
-| Temperature | [NASA POWER](https://power.larc.nasa.gov/) daily API |
-| Rainfall kept for comparison | NASA POWER, PRECTOTCORR |
+| `fetch` | Downloads daily rain (ERA5) and temperature (NASA POWER) for one point per area |
+| `clean` | Checks the data and builds daily and monthly tables |
+| `analyse` | Computes the rain debt, drought indices, trends and repayment scenarios |
+| `report` | Draws the figures and builds the web page |
+| `all` | Runs `clean`, `analyse` and `report` |
 
-Raw responses are saved in `data/raw`, which is not committed.
+Rain debt is the running total of annual rain minus normal rain since September 2018,
+when that total is negative. Formulas, assumptions and references are in
+[docs/METHOD.md](docs/METHOD.md). Every column is described in
+[docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
 
-### Why not NASA POWER rainfall
-
-NASA POWER was the first choice for rainfall. Checks showed days that cannot be real,
-such as 550 mm in Tafilalet on 20 September 2021, when ERA5 has no rain. A storm of
-50 mm or more is called unsupported when ERA5 has less than 20% of its rain over the
-three days centred on it.
-
-| Hydrological years | NASA POWER storms | Unsupported |
-| --- | --- | --- |
-| 1982 to 2019 | 70 | 5 |
-| 2020 to 2025 | 33 | 25 |
-| 2026 | 1 | 0 |
-
-The errors are concentrated in the drought years and would hide part of the deficit.
-ERA5 replaces NASA POWER for the whole period, because changing source partway through
-would create an artificial break. The 2020 and 2026 limits were chosen after seeing
-the errors, so the table describes the problem and is not an independent test.
-
-### Limits
-
-ERA5 is a weather model constrained by observations, not a set of rain gauges. Each
-value describes a grid cell of about 25 km, so local rainfall can differ. The results
-have not been checked against Moroccan station records.
-
-ET0 looks low for Abda and Loukkos (about 850 and 950 mm a year, against 1,235 mm or
-more elsewhere). Both are near the coast, where a coarse NASA POWER cell may include
-sea and narrow the daily temperature range. This does not affect the rain debt.
-
-### Cleaning rules
-
-- Missing rain is never filled. Negative rain is reported and treated as missing.
-- Daily rain above 200 mm is reported for review and left unchanged.
-- Temperature gaps of up to 3 days are interpolated within each area.
-- A month with fewer than 90% valid rain days has no rain total.
-
-Files in `data/processed`:
-
-| File | Content |
-| --- | --- |
-| `daily.csv.gz` | One row per area and day |
-| `monthly.csv` | One row per area, hydrological year and month |
-| `quality_report.csv` | Problems found, per area |
-| `rain_source_comparison.csv` | NASA POWER against ERA5, per area and period |
-| `annual.csv` | Rain, evapotranspiration, anomalies, balance and indices per year |
-| `debt.csv` | Rain debt and repayment per area |
-| `trends.csv` | Trend tests for annual rain and ET0 |
-| `repayment.csv` | Main repayment scenario |
-| `robustness.csv` | Main and alternative scenarios |
-
-In these files `rain_mm` is ERA5 and `rain_power_mm` is NASA POWER.
-
-`balance_mm` in `annual.csv` is empty before 2019, where the debt calculation starts.
-
-## Method
-
-- Normal rain is the mean annual rain of the baseline years.
-- Anomaly: annual rain minus normal rain.
-- Balance: running total of the anomalies from 2019, starting at 0. Rain debt is a
-  negative balance.
-- Repaid share: 2026 anomaly divided by the debt at the end of 2025. It is negative if
-  2026 was drier than normal, above 1 if 2026 brought more than the debt, and empty if
-  there was no debt.
-- 1 mm of rain is 10 m3 per hectare.
-- Reference evapotranspiration (ET0) uses the Hargreaves-Samani equation from FAO-56.
-- Drought indices rank the 45 years of each area, for rain and for rain minus ET0, and
-  convert the ranks to a normal scale centred on 0.
-- Trends from 1982 to 2026 use the Mann-Kendall test and the Theil-Sen slope, with
-  Benjamini-Hochberg adjusted p-values across the 12 areas.
-- Repayment scenarios add randomly drawn past years to the 2026 balance, 10,000 times
-  over 30 years. All areas use the same drawn year. Repaid means that the balance
-  reached 0 at least once.
-
-The scenarios treat years as independent and assume that the past represents the
-future. They are not forecasts.
-
-Rain debt describes rainfall only, not dam or groundwater levels.
-
-## Setup
+## Run it
 
 Requires Python 3.12 or later.
 
 ```bash
+git clone https://github.com/ossama-Lazri/rain-debt.git
+cd rain-debt
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
-```
 
-## Usage
-
-```bash
-python -m raindebt info
-python -m raindebt fetch --test   # print 10 days per source, save nothing
-python -m raindebt fetch          # download all areas, skip existing files
-python -m raindebt fetch --force  # download everything again
-python -m raindebt clean          # build the tables in data/processed
-python -m raindebt analyse        # compute debt, trends and repayment scenarios
-python -m raindebt report         # draw the figures and build docs/index.html
+python -m raindebt fetch   # about 4 minutes, needs internet
+python -m raindebt all
 pytest
 ```
 
+The processed tables are in the repository, so `analyse`, `report` and `pytest` also work
+without `fetch`.
+
+## Project structure
+
+```text
+src/raindebt/
+  config.py      paths, dates, baseline and areas
+  fetch.py       downloads
+  clean.py       checks, cleaning and monthly totals
+  climate.py     rain array and evapotranspiration
+  debt.py        rain debt and drought indices
+  stats.py       trends, repayment scenarios and robustness
+  charts.py      figures
+  report.py      web page
+tests/           tests on synthetic data, and checks of this documentation
+data/processed/  result tables
+docs/            web page, figures, method and data dictionary
+```
+
+## Limits
+
+- ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have not been
+  checked against Moroccan station records.
+- NASA POWER rainfall was rejected because of false storms in 2020 to 2025
+  ([details](docs/METHOD.md#1-rainfall-source)).
+- One point represents each area.
+- Mountain snow is poorly captured.
+- Rain debt does not measure dams, rivers or groundwater.
+- Simulations are not forecasts. They assume independent years and a future that
+  resembles the past.
+
+## Data credit
+
+**Rainfall:** [Weather data by Open-Meteo.com](https://open-meteo.com/), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source is the ERA5
+reanalysis (Hersbach et al., 2020, <https://doi.org/10.1002/qj.3803>). Daily values were
+summed and analysed by this project.
+
+**Temperature:** The data was obtained from the National Aeronautics and Space
+Administration (NASA) Langley Research Center (LaRC) Prediction of Worldwide Energy
+Resource (POWER) Project funded through the NASA Earth Science/Applied Science Program.
+[POWER](https://power.larc.nasa.gov/) Daily API v2.10.6.
+
+Both sources were downloaded on 26 December 2026.
+
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+The code is under the [MIT licence](LICENSE). The weather data keeps the terms of its
+providers.

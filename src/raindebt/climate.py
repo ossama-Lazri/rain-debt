@@ -78,7 +78,7 @@ def verify_totals(
 
 def study_days() -> np.ndarray:
     """Return every day of the study period."""
-    end = np.datetime64(config.STUDY_END) + 1
+    end = np.datetime64(config.STUDY_END) + np.timedelta64(1, "D")
     return np.arange(np.datetime64(config.STUDY_START), end)
 
 
@@ -118,7 +118,9 @@ def sum_by_hydro_year(daily: np.ndarray, days: np.ndarray, years: range) -> np.n
     """Sum (area, day) values to (area, year); a missing day makes its year NaN."""
     month = config.HYDRO_YEAR_START_MONTH
     first = np.datetime64(f"{years[0] - 1}-{month:02d}")
-    starts = (first + 12 * np.arange(len(years))).astype("datetime64[D]")
+    starts = np.arange(
+        first, first + np.timedelta64(12 * len(years), "M"), np.timedelta64(12, "M")
+    ).astype("datetime64[D]")
     return np.add.reduceat(daily, np.searchsorted(days, starts), axis=1)
 
 

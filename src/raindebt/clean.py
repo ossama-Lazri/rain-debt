@@ -67,16 +67,6 @@ def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def load_payload(source: Source, area: Area, raw_dir: Path) -> dict[str, Any]:
-    """Read one raw file."""
-    path = source.path(area, raw_dir)
-    if not path.exists():
-        raise CleanError(f"{path} not found; run 'python -m raindebt fetch' first")
-    return json.loads(
-        path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
-    )
-
-
 def read_power(payload: dict[str, Any]) -> tuple[pd.DataFrame, float, float]:
     """Return NASA POWER values by day text, then latitude and longitude."""
     values = {
@@ -100,8 +90,12 @@ READERS = {ERA5.name: read_era5, POWER.name: read_power}
 def load_area(source: Source, area: Area, raw_dir: Path) -> pd.DataFrame:
     """Load one raw file as daily rows, with missing values as NaN."""
     path = source.path(area, raw_dir)
+    if not path.exists():
+        raise CleanError(f"{path} not found; run 'python -m raindebt fetch' first")
     try:
-        payload = load_payload(source, area, raw_dir)
+        payload = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
+        )
         frame, latitude, longitude = READERS[source.name](payload)
         dates = pd.to_datetime(frame.index)
         distance = max(abs(latitude - area.latitude), abs(longitude - area.longitude))

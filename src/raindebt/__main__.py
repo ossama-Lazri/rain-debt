@@ -8,6 +8,16 @@ import requests
 
 from raindebt import __version__, clean, climate, config, debt, fetch, report, stats
 
+# Expected failures, shown as one line instead of a traceback.
+ERRORS = (
+    fetch.FetchError,
+    clean.CleanError,
+    climate.AnalysisError,
+    report.ReportError,
+    requests.RequestException,
+    OSError,
+)
+
 
 def show_info(args: argparse.Namespace) -> int:
     """Print the study settings and the farming areas."""
@@ -23,46 +33,37 @@ def show_info(args: argparse.Namespace) -> int:
 
 def run_fetch(args: argparse.Namespace) -> int:
     """Download the raw data, or a small sample with --test."""
-    try:
-        with requests.Session() as session:
-            if args.test:
-                fetch.fetch_test(session)
-            else:
-                fetch.fetch_all(session, force=args.force)
-    except (fetch.FetchError, requests.RequestException, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
+    with requests.Session() as session:
+        if args.test:
+            fetch.fetch_test(session)
+        else:
+            fetch.fetch_all(session, force=args.force)
     return 0
 
 
 def run_clean(args: argparse.Namespace) -> int:
     """Build the processed tables from the raw files."""
-    try:
-        clean.run_clean()
-    except (clean.CleanError, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
+    clean.run_clean()
     return 0
 
 
 def run_analyse(args: argparse.Namespace) -> int:
     """Compute debt, indices, trends and scenarios from the processed tables."""
-    try:
-        rain, et0 = debt.run_analysis()
-        stats.run_statistics(rain, et0)
-    except (climate.AnalysisError, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
+    rain, et0 = debt.run_analysis()
+    stats.run_statistics(rain, et0)
     return 0
 
 
 def run_report(args: argparse.Namespace) -> int:
     """Build the figures and the web page from the processed tables."""
-    try:
-        report.run_report()
-    except (report.ReportError, OSError) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
+    report.run_report()
+    return 0
+
+
+def run_all(args: argparse.Namespace) -> int:
+    """Run clean, analyse and report; an error stops the sequence."""
+    for step in (run_clean, run_analyse, run_report):
+        step(args)
     return 0
 
 
@@ -107,13 +108,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report_command.set_defaults(handler=run_report)
 
+    all_command = commands.add_parser(
+        "all", help="run clean, analyse and report on the downloaded data"
+    )
+    all_command.set_defaults(handler=run_all)
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the selected subcommand and return its exit code."""
     args = build_parser().parse_args(argv)
-    return args.handler(args)
+    try:
+        return args.handler(args)
+    except ERRORS as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
