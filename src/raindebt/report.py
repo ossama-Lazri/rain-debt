@@ -30,12 +30,15 @@ from raindebt.stats import (
 TABLES = (
     "annual",
     "debt",
+    "start_year",
     "trends",
     "repayment",
     "robustness",
     "rain_source_comparison",
 )
 LAST = f"repaid_within_{HORIZON_YEARS}_years"
+# Area whose mean daily temperature range is so small that its cell suggests sea.
+SEA_CELL_AREA = "Abda"
 REPOSITORY = "https://github.com/ossama-Lazri/rain-debt"
 POWER_ACKNOWLEDGEMENT = (
     "The data was obtained from the National Aeronautics and Space Administration "
@@ -244,11 +247,19 @@ def trend_sentence(trends: pd.DataFrame) -> str:
     unclear = rain["conclusion"].eq(NO_TREND_EVIDENCE)
     where = f"any of the {len(unclear)} areas" if unclear.all() else areas(unclear)
     rising = demand["conclusion"].eq("increasing")
+    falling = demand.loc[demand["conclusion"].eq("decreasing"), "area"].tolist()
+    decrease = f" and decreasing in {listed(falling)}" if falling else ""
+    caution = (
+        f" The temperature grid cell of {SEA_CELL_AREA} probably includes sea, so its "
+        "result is uncertain."
+        if SEA_CELL_AREA in falling
+        else ""
+    )
     return (
         f"Annual rain shows {NO_TREND_EVIDENCE} in {where} since "
         f"{season(config.STUDY_YEARS[0])}. Water demand (reference evapotranspiration) "
-        f"is increasing in {areas(rising)} (adjusted p-value below "
-        f"{SIGNIFICANCE})."
+        f"is increasing in {areas(rising)}{decrease} (adjusted p-value below "
+        f"{SIGNIFICANCE}).{caution}"
     )
 
 
@@ -271,6 +282,30 @@ def robustness_sentences(robustness: pd.DataFrame) -> list[str]:
             f"{out_of(main[LAST].ge(0.5))} in the main scenario."
         )
     return sentences
+
+
+def start_year_sentence(start_year: pd.DataFrame) -> str:
+    """State how the remaining debt depends on the first year counted."""
+    balance = start_year.pivot(
+        index="area", columns="start_year", values="balance_2026_mm"
+    ).dropna()
+    in_debt = balance.lt(0).sum()
+    low, high = in_debt.min(), in_debt.max()
+    if low == len(balance):
+        count = f"all {low} areas"
+    elif low == high:
+        count = f"{low} of {len(balance)} areas"
+    else:
+        count = f"between {low} and {high} of {len(balance)} areas"
+    smallest, largest = balance.min(axis=1), balance.max(axis=1)
+    area = (largest - smallest).idxmax()
+    return (
+        "When the balance starts in any hydrological year from "
+        f"{balance.columns[0]} to {balance.columns[-1]}, {count} are "
+        f"in debt in {config.RECOVERY_YEAR}, but the amount depends on the start: the "
+        f"balance of {area} varies most, from {number(smallest[area])} to "
+        f"{number(largest[area])} mm."
+    )
 
 
 def source_sentence(comparison: pd.DataFrame) -> str:
@@ -305,6 +340,7 @@ def build_limits(tables: dict[str, pd.DataFrame]) -> list[str]:
         "The simulations are not forecasts. They treat years as independent and "
         "assume that the past represents the future, without further climate change.",
         *robustness_sentences(tables["robustness"]),
+        start_year_sentence(tables["start_year"]),
     ]
     if grew:
         limits.append(

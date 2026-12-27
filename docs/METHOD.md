@@ -84,7 +84,7 @@ gives back.
 
 **Assumptions.** One mm counts the same in every month and year. Runoff, evaporation and
 irrigation are ignored. The balance starts at 0 in September 2018, so earlier surpluses
-and deficits are ignored. The baseline includes the first two drought years (2019 and
+and deficits are ignored; section 8 tests other start years. The baseline includes the first two drought years (2019 and
 2020).
 
 ## 5. Drought index
@@ -163,6 +163,21 @@ to 2026), and using 1982 to 2011 as the baseline. Results are in `robustness.csv
 - **Changed:** the number of areas that repay within 30 years in at least half of the
   simulations is 2 in the main scenario, 3 with recent years, and 0 with the earlier
   baseline. Median repayment times should therefore not be quoted alone.
+
+**Start year.** The balance starts in 2019 because the declared drought does. To test
+this choice, the 2026 balance is recalculated from each start year $s$ from 2015 to 2020,
+with the same 1991 to 2020 baseline:
+
+$$B_{a,2026}(s) = \sum_{k=s}^{2026} A_{a,k}$$
+
+$s$ = 2019 gives the main result. Results are in `start_year.csv`.
+
+- **Unchanged:** all 12 areas are in debt in 2026 for every start year.
+- **Changed:** the amount. The balance of Loukkos varies most, from −1,121 mm (start in
+  2015) to −598 mm (start in 2020).
+
+This check covers the balance only. The repayment scenarios always start from the main
+2026 balance.
 
 ## References
 

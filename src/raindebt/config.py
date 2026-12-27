@@ -25,6 +25,8 @@ STUDY_YEARS = range(1982, 2027)
 BASELINE_YEARS = range(1991, 2021)
 DROUGHT_YEARS = range(2019, 2026)
 RECOVERY_YEAR = 2026
+# First years tried for the balance; the main result starts in DROUGHT_YEARS[0].
+START_YEARS = range(2015, 2021)
 
 
 @dataclass(frozen=True, slots=True)

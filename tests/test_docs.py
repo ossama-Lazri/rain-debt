@@ -48,6 +48,20 @@ def test_readme_answer_matches_the_results() -> None:
     assert answer in " ".join(README.split())
 
 
+def test_start_year_range_in_the_documents_matches_the_results() -> None:
+    table = pd.read_csv(config.PROCESSED_DIR / "start_year.csv")
+    assert table["balance_2026_mm"].lt(0).all()
+    spread = table.groupby("area")["balance_2026_mm"].agg(["min", "max"])
+    area = (spread["max"] - spread["min"]).idxmax()
+    low, high = (number(spread.loc[area, column]) for column in ("min", "max"))
+    method = (config.DOCS_DIR / "METHOD.md").read_text(encoding="utf-8")
+    for document in (README, method):
+        assert f"balance of {area} varies most, from {low}" in " ".join(
+            document.split()
+        )
+        assert f"{high} mm" in document
+
+
 @pytest.mark.parametrize("name", ["README.md", "docs/METHOD.md"])
 def test_local_links_exist(name: str) -> None:
     document = config.PROJECT_ROOT / name

@@ -65,6 +65,10 @@ def make_tables() -> dict[str, pd.DataFrame]:
                 "remaining_debt_2026_mm": remaining,
             }
         ),
+        "start_year": pd.DataFrame(
+            [(name, year, -100.0) for name in NAMES for year in config.START_YEARS],
+            columns=["area", "start_year", "balance_2026_mm"],
+        ),
         "trends": pd.DataFrame(
             {
                 "variable": np.repeat(["rain", "ET0"], 12),
@@ -184,6 +188,63 @@ def test_repaid_title_follows_the_values() -> None:
         debt.assign(repaid_share=[1.2, 0.5])
     )
     assert "No area" in charts.repaid_title(debt.assign(debt_2025_mm=0.0))
+
+
+def make_trends(demand: dict[str, str]) -> pd.DataFrame:
+    """Build trends with unclear rain and the given ET0 conclusions."""
+    return pd.DataFrame(
+        {
+            "variable": ["rain"] * len(demand) + ["ET0"] * len(demand),
+            "area": list(demand) * 2,
+            "conclusion": [NO_TREND_EVIDENCE] * len(demand) + list(demand.values()),
+        }
+    )
+
+
+def test_trend_sentence_reports_increases_and_decreases() -> None:
+    demand = {
+        "Saiss": "increasing",
+        "Abda": "decreasing",
+        "Souss": "decreasing",
+        "Gharb": NO_TREND_EVIDENCE,
+    }
+    sentence = report.trend_sentence(make_trends(demand))
+    assert "increasing in 1 of 4 areas and decreasing in Abda and Souss" in sentence
+    assert "Gharb" not in sentence
+    assert "Abda probably includes sea, so its result is uncertain" in sentence
+
+
+def test_trend_sentence_warns_about_sea_only_when_abda_decreases() -> None:
+    other = report.trend_sentence(
+        make_trends({"Abda": "increasing", "Souss": "decreasing"})
+    )
+    assert "decreasing in Souss" in other
+    assert "sea" not in other
+    none = report.trend_sentence(make_trends({"Abda": NO_TREND_EVIDENCE}))
+    assert "decreasing" not in none
+
+
+@pytest.mark.parametrize(
+    ("second", "expected"),
+    [
+        ([-5.0, -10.0], "all 2 areas are in debt"),
+        ([5.0, 10.0], "1 of 2 areas are in debt"),
+        ([5.0, -10.0], "between 1 and 2 of 2 areas are in debt"),
+    ],
+)
+def test_start_year_sentence_follows_the_values(
+    second: list[float], expected: str
+) -> None:
+    table = pd.DataFrame(
+        {
+            "area": ["A", "A", "B", "B"],
+            "start_year": [2015, 2020] * 2,
+            "balance_2026_mm": [-300.0, -100.0, *second],
+        }
+    )
+    sentence = report.start_year_sentence(table)
+    assert expected in sentence
+    assert "balance of A varies most, from \N{MINUS SIGN}300 to" in sentence
 
 
 def test_title_wrapping_leaves_no_single_word() -> None:

@@ -44,6 +44,23 @@ def test_missing_year_gives_missing_debt() -> None:
     assert np.isnan(result.remaining.item())
 
 
+def test_balance_by_start_year_adds_every_year_from_the_start() -> None:
+    anomaly = np.zeros((1, len(config.STUDY_YEARS)))
+    # 2014 is before every start year; 2015 to 2026 follow.
+    anomaly[0, -13:] = [999, 10, -20, 30, -40, 50, -60, 1, 2, 3, 4, 5, 6]
+    balance = debt.balance_by_start_year(anomaly)
+    np.testing.assert_array_equal(balance, [[-9, -19, 1, -29, 11, -39]])
+
+
+def test_start_year_2019_gives_the_main_balance() -> None:
+    anomaly = np.random.default_rng(1).normal(-50, 100, size=(12, 45))
+    main = debt.cumulative_balance(anomaly[:, debt.DEBT_PERIOD])[:, -1]
+    table = debt.start_year_table(debt.balance_by_start_year(anomaly))
+    assert len(table) == 12 * 6
+    same_start = table.loc[table["start_year"].eq(2019), "balance_2026_mm"]
+    np.testing.assert_allclose(same_start, main)
+
+
 def test_ties_share_their_average_rank() -> None:
     ranks = debt.average_ranks(np.array([[10.0, 30.0, 10.0, np.nan, 50.0]]))
     np.testing.assert_array_equal(ranks, [[1.5, 3, 1.5, np.nan, 4]])

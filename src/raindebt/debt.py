@@ -41,6 +41,15 @@ def cumulative_balance(anomaly: np.ndarray) -> np.ndarray:
     return np.cumsum(anomaly, axis=1)
 
 
+def balance_by_start_year(anomaly: np.ndarray) -> np.ndarray:
+    """Return the recovery-year balance per area (rows) and start year (columns)."""
+    first, last = year_index(config.START_YEARS.start), year_index(config.RECOVERY_YEAR)
+    period = anomaly[:, first : last + 1]
+    # Summing backwards gives, for each year, the total from that year to the last.
+    totals = cumulative_balance(period[:, ::-1])[:, ::-1]
+    return totals[:, : len(config.START_YEARS)]
+
+
 def compute_debt(anomaly: np.ndarray, normal: np.ndarray) -> Debt:
     """Compute the debt from the anomalies of the drought years and the wet year.
 
@@ -118,6 +127,14 @@ def debt_table(debt: Debt, normal: np.ndarray) -> pd.DataFrame:
     )
 
 
+def start_year_table(balance: np.ndarray) -> pd.DataFrame:
+    """Turn the balances per start year into one row per area and start year."""
+    index = pd.MultiIndex.from_product(
+        [AREA_NAMES, config.START_YEARS], names=["area", "start_year"]
+    )
+    return pd.DataFrame({"balance_2026_mm": balance.ravel()}, index=index).reset_index()
+
+
 def print_missing(problems: list[str]) -> None:
     """Report every missing annual value, or state that there is none."""
     print(f"Areas with missing annual values: {len(problems)}")
@@ -148,6 +165,15 @@ def print_debt(table: pd.DataFrame) -> None:
         "\n  above 100 means 2026 brought more than the debt;"
         "\n  NaN means there was no debt to repay."
     )
+
+
+def print_start_years(balance: np.ndarray) -> None:
+    """Print the recovery-year balance for each start year."""
+    frame = pd.DataFrame(balance, index=AREA_NAMES, columns=list(config.START_YEARS))
+    print(
+        f"\nBalance in {config.RECOVERY_YEAR} by first hydrological year counted (mm)"
+    )
+    print(frame.round().to_string(float_format="{:.0f}".format))
 
 
 def print_indices(rain_index: np.ndarray, balance_index: np.ndarray) -> None:
@@ -191,12 +217,17 @@ def run_analysis(folder: Path = config.PROCESSED_DIR) -> tuple[np.ndarray, np.nd
         }
     )
     debts = debt_table(debt, normal)
+    start_balance = balance_by_start_year(anomaly)
     annual.to_csv(folder / "annual.csv", index=False, float_format="%.3f")
     debts.to_csv(folder / "debt.csv", index=False, float_format="%.3f")
+    start_year_table(start_balance).to_csv(
+        folder / "start_year.csv", index=False, float_format="%.3f"
+    )
 
     print_missing([*describe_missing("rain", rain), *describe_missing("ET0", et0)])
     print_debt(debts)
+    print_start_years(start_balance)
     print_indices(rain_index, balance_index)
     print("\nRain debt describes rainfall only, not dam or groundwater levels.")
-    print(f"Saved annual.csv and debt.csv to {folder}")
+    print(f"Saved annual.csv, debt.csv and start_year.csv to {folder}")
     return rain, et0

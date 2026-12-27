@@ -108,6 +108,17 @@ One row per area.
 | `repaid_share` | fraction | 2026 anomaly divided by the debt; negative if the debt grew; empty without debt |
 | `remaining_debt_2026_mm` | mm | Rain debt at the end of 2026 |
 
+## start_year.csv
+
+One row per area and start year: 12 × 6 = 72 rows. The rows with `start_year` 2019 are
+the main result.
+
+| Column | Unit | Meaning |
+| --- | --- | --- |
+| `area` | text | Farming area |
+| `start_year` | year | First hydrological year counted, 2015 to 2020 |
+| `balance_2026_mm` | mm | Sum of the anomalies from `start_year` to 2026; negative means debt |
+
 ## trends.csv
 
 One row per variable and area: 2 × 12 rows, for 1982 to 2026.

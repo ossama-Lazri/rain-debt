@@ -41,7 +41,9 @@ debt grew. The last column is the share of simulations that repay within 30 year
 The number of areas that repay within 30 years in at least half of the simulations
 depends on the assumptions: 2 of 12 in the main scenario, 3 when only the most recent
 20 years are drawn, and 0 with a 1982 to 2011 baseline. All 12 areas are still in debt
-in every case.
+in every case, and also when the balance starts in any hydrological year from 2015 to
+2020. The amount does depend on the start: the 2026 balance of Loukkos varies most, from
+−1,121 to −598 mm ([details](docs/METHOD.md#8-robustness)).
 
 ## How it works
 
