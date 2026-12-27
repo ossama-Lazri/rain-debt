@@ -150,10 +150,11 @@ def build_hero(debt: pd.DataFrame) -> str:
         '<p class="normal">Normal rain</p>'
         f'<ol class="wells" aria-label="Rain still owed by area after {recovery}, '
         f'largest first">{"".join(items)}</ol></div>'
+        '<div class="guide"><p class="note">Select an area to see its history.</p>'
         '<ul class="key" aria-label="Key">'
         '<li><i class="owed"></i>Still owed (amount shown)</li>'
         f'<li><i class="back"></i>Repaid in {recovery}</li>'
-        f'<li><i class="grew"></i>Debt added in {recovery}</li></ul></div>'
+        f'<li><i class="grew"></i>Debt added in {recovery}</li></ul></div></div>'
     )
 
 

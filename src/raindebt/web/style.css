@@ -143,11 +143,12 @@ html:not(.js) .needs-js { display: none; }
   grid-area: 2 / 2; padding-left: .5rem;
   font-size: var(--label); font-stretch: 80%; line-height: 1.25;
 }
-.wells a:hover .name, .wells [aria-current] .name {
+.wells a:hover .name, .wells a:focus-visible .name, .wells [aria-current] .name {
   text-decoration: underline; text-decoration-thickness: 3px;
   text-underline-offset: .2em;
 }
-.depth .key { padding: 1rem var(--pad) 0 calc(var(--pad) + var(--names) + .5rem); }
+.guide .note { margin-bottom: .5rem; }
+.guide { padding: 1rem var(--pad) 0 calc(var(--pad) + var(--names) + .5rem); }
 
 /* Explore one area */
 .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; }
@@ -328,11 +329,12 @@ footer.wrap { padding-block: 2.5rem; font-size: var(--label); }
   .wells .grew { border-width: 2px 0 0; }
   .wells .well i { width: 100%; height: calc(var(--s) * var(--h)); }
   .wells .said { display: block; padding: .35rem 0 0; }
-  .depth .key {
+  .guide {
     position: absolute; bottom: 0; padding: 0;
     right: max(var(--pad), calc((100% - 84rem) / 2 + var(--pad)));
-    flex-direction: column; width: 17rem;
+    width: 17rem;
   }
+  .guide .key { flex-direction: column; }
   .picker { grid-template-columns: repeat(12, 1fr); }
   .panel { scroll-margin-top: 8.5rem; }
   .js .panel.on,

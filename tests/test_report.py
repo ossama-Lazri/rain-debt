@@ -258,6 +258,12 @@ def test_hero_bars_match_the_files(
         assert f"{charts.number(after)} mm" in item
 
 
+def test_hero_explains_that_areas_can_be_selected(real_page: str) -> None:
+    hero = real_page.split('<div class="depth">')[1].split("</header>")[0]
+    assert hero.count("Select an area to see its history.") == 1
+    assert ".wells a:focus-visible .name" in page.asset("style.css")
+
+
 def test_balance_and_history_match_the_annual_table(
     real_page: str, published: dict[str, pd.DataFrame]
 ) -> None:
