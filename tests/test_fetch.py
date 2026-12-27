@@ -1,4 +1,4 @@
-"""Tests for the downloader, using fake responses only."""
+"""Tests du téléchargement, avec de fausses réponses seulement."""
 
 import io
 import json
@@ -17,7 +17,7 @@ START, END = date(2026, 8, 29), date(2026, 8, 31)
 
 
 class FakeSession:
-    """Return prepared responses in order and record each request."""
+    """Donner des réponses préparées et noter chaque requête."""
 
     def __init__(self, *results: requests.Response | Exception) -> None:
         self.results = list(results)
@@ -59,7 +59,7 @@ def make_response(payload: Any, status: int = 200) -> requests.Response:
 
 @pytest.fixture(autouse=True)
 def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    """Record waits instead of sleeping, and shorten the study period."""
+    """Noter les attentes sans attendre, et raccourcir la période étudiée."""
     recorded: list[float] = []
     monkeypatch.setattr(fetch.time, "sleep", recorded.append)
     monkeypatch.setattr(config, "STUDY_START", START)
@@ -112,7 +112,7 @@ def test_retry_after_temporary_failure(
 
 def test_gives_up_after_increasing_waits(tmp_path: Path, waits: list[float]) -> None:
     failures = [make_response({}, 429) for _ in range(5)]
-    with pytest.raises(fetch.FetchError, match="gave up after 5 attempts"):
+    with pytest.raises(fetch.FetchError, match="abandon après 5 essais"):
         fetch.fetch_source(FakeSession(*failures), fetch.POWER, [AREA], tmp_path)
 
     assert waits == list(fetch.RETRY_WAITS_SECONDS)
@@ -166,11 +166,11 @@ def other_unit(payload: dict[str, Any]) -> None:
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (missing_parameter, "expected 'T2M' in properties.parameter"),
-        (missing_day, "1 absent .'2026-08-30'"),
-        (text_value, "expected only numbers, got .*warm"),
-        (null_value, "expected only numbers"),
-        (other_unit, "expected unit mm/day, got 'inches'"),
+        (missing_parameter, "« T2M » attendu dans properties.parameter"),
+        (missing_day, "absents : 1 .'2026-08-30'"),
+        (text_value, "nombres attendus, reçu .*warm"),
+        (null_value, "nombres attendus"),
+        (other_unit, "unité mm/day attendue, reçu 'inches'"),
     ],
 )
 def test_unexpected_structure_is_not_saved(
@@ -214,11 +214,11 @@ def test_era5_null_is_a_missing_value() -> None:
 @pytest.mark.parametrize(
     ("section", "key", "value", "message"),
     [
-        ("daily_units", "precipitation_sum", "inch", "expected unit mm, got 'inch'"),
-        ("daily", "precipitation_sum", [1.0], "3 days but 1 rain values"),
-        ("daily", "precipitation_sum", [1.0, "wet", 2.0], "expected only numbers"),
-        ("daily", "time", None, "expected lists"),
-        ("daily", "time", ["2026-08-29", "2026-08-29", "2026-08-31"], "1 repeated"),
+        ("daily_units", "precipitation_sum", "inch", "unité mm attendue, reçu 'inch'"),
+        ("daily", "precipitation_sum", [1.0], "3 jours reçus pour 1 valeur de pluie"),
+        ("daily", "precipitation_sum", [1.0, "wet", 2.0], "nombres attendus"),
+        ("daily", "time", None, "listes .* attendues"),
+        ("daily", "time", ["2026-08-29", "2026-08-29", "2026-08-31"], "en double : 1"),
     ],
 )
 def test_unexpected_era5_structure_is_rejected(
@@ -248,7 +248,7 @@ def test_test_mode_saves_nothing(
     fetch.fetch_test(session)
 
     output = capsys.readouterr().out
-    assert output.count("10 days") == 2
+    assert output.count("10\N{NO-BREAK SPACE}jours") == 2
     assert "precipitation_sum mm" in output
     assert "PRECTOTCORR mm/day" in output
     assert list(tmp_path.iterdir()) == []

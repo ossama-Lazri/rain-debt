@@ -1,4 +1,4 @@
-"""Rainfall deficit and recovery in 12 Moroccan farming areas."""
+"""Déficit de pluie et remboursement dans 12 zones agricoles du Maroc."""
 
 from importlib.metadata import version
 

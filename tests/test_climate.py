@@ -1,4 +1,4 @@
-"""Tests for the rain cube and evapotranspiration."""
+"""Tests du cube de pluie et de l'évapotranspiration."""
 
 import numpy as np
 import pandas as pd
@@ -8,7 +8,7 @@ from raindebt import climate
 
 
 def make_monthly() -> pd.DataFrame:
-    """Two areas, two years; each value encodes its position."""
+    """Deux zones, deux campagnes ; chaque valeur indique sa position."""
     index = pd.MultiIndex.from_product(
         [["A", "B"], [2001, 2002], range(1, 13)],
         names=["area", "hydro_year", "hydro_month"],
@@ -33,11 +33,11 @@ def test_absent_month_stays_nan() -> None:
 def test_wrong_totals_and_keys_are_rejected() -> None:
     monthly = make_monthly()
     cube = np.arange(48.0).reshape(2, 2, 12)
-    with pytest.raises(climate.AnalysisError, match="differ from table"):
+    with pytest.raises(climate.AnalysisError, match="diffèrent de ceux de la table"):
         climate.verify_totals(cube[::-1], monthly, ["A", "B"])
-    with pytest.raises(climate.AnalysisError, match="unexpected rows"):
+    with pytest.raises(climate.AnalysisError, match="lignes inattendues"):
         climate.build_rain_cube(monthly, ["A"], [2001, 2002])
-    with pytest.raises(climate.AnalysisError, match="duplicate"):
+    with pytest.raises(climate.AnalysisError, match="en double"):
         climate.build_rain_cube(pd.concat([monthly, monthly]), ["A", "B"], [2001, 2002])
 
 

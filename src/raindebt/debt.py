@@ -1,4 +1,4 @@
-"""Rain debt since September 2018 and standardised drought indices."""
+"""Dette de pluie depuis septembre 2018 et indices de sécheresse."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,6 +9,7 @@ import pandas as pd
 
 from raindebt import config
 from raindebt.climate import AREA_NAMES, load_annual_et0, load_rain_cube, year_index
+from raindebt.french import area_name, number, repaid_text, say, season
 
 M3_PER_HECTARE_PER_MM = 10
 
@@ -21,7 +22,7 @@ DEBT_PERIOD = slice(year_index(DEBT_YEARS.start), year_index(DEBT_YEARS.stop))
 
 @dataclass(frozen=True, slots=True)
 class Debt:
-    """Rain debt per area, in mm unless stated otherwise."""
+    """Dette de pluie par zone, en mm sauf indication contraire."""
 
     before: np.ndarray
     recovery_anomaly: np.ndarray
@@ -32,30 +33,30 @@ class Debt:
 
 
 def baseline_mean(annual: np.ndarray, baseline: slice = BASELINE) -> np.ndarray:
-    """Return the baseline mean per area; a missing baseline year gives NaN."""
+    """Donner la moyenne de référence par zone ; NaN s'il manque une campagne."""
     return annual[:, baseline].mean(axis=1)
 
 
 def cumulative_balance(anomaly: np.ndarray) -> np.ndarray:
-    """Accumulate anomalies from zero; negative values mean debt."""
+    """Cumuler les écarts à partir de zéro ; un solde négatif est une dette."""
     return np.cumsum(anomaly, axis=1)
 
 
 def balance_by_start_year(anomaly: np.ndarray) -> np.ndarray:
-    """Return the recovery-year balance per area (rows) and start year (columns)."""
+    """Donner le solde final par zone (lignes) et par début (colonnes)."""
     first, last = year_index(config.START_YEARS.start), year_index(config.RECOVERY_YEAR)
     period = anomaly[:, first : last + 1]
-    # Summing backwards gives, for each year, the total from that year to the last.
+    # Cumuler à rebours donne le total de chaque campagne jusqu'à la dernière.
     totals = cumulative_balance(period[:, ::-1])[:, ::-1]
     return totals[:, : len(config.START_YEARS)]
 
 
 def compute_debt(anomaly: np.ndarray, normal: np.ndarray) -> Debt:
-    """Compute the debt from the anomalies of the drought years and the wet year.
+    """Calculer la dette avec les écarts de la sécheresse et de la dernière campagne.
 
-    The last column of `anomaly` is the wet year. The repaid share is NaN without
-    debt, negative if the wet year was below normal, and above 1 if it brought more
-    than the debt.
+    La dernière colonne de `anomaly` est la campagne de remboursement. La part
+    remboursée est NaN sans dette, négative si cette campagne est plus sèche que la
+    normale, et supérieure à 1 si elle apporte plus que la dette.
     """
     balance = cumulative_balance(anomaly)
     before = np.maximum(-balance[:, -2], 0)
@@ -73,7 +74,7 @@ def compute_debt(anomaly: np.ndarray, normal: np.ndarray) -> Debt:
 
 
 def average_ranks(values: np.ndarray) -> np.ndarray:
-    """Rank each row from 1 (lowest); ties share their mean rank, NaN stays NaN."""
+    """Classer chaque ligne à partir de 1 ; rang moyen si égalité, NaN conservé."""
     current, others = values[:, :, np.newaxis], values[:, np.newaxis, :]
     lower = (current > others).sum(axis=2)
     equal = (current == others).sum(axis=2)
@@ -81,7 +82,7 @@ def average_ranks(values: np.ndarray) -> np.ndarray:
 
 
 def standardised_index(values: np.ndarray) -> np.ndarray:
-    """Convert each row to normal scores; negative means drier than its median."""
+    """Convertir en scores normaux ; négatif : plus sec que la médiane."""
     count = np.isfinite(values).sum(axis=1, keepdims=True)
     probability = (average_ranks(values) - 0.44) / (count + 0.12)
     valid = np.isfinite(probability)
@@ -93,17 +94,17 @@ def standardised_index(values: np.ndarray) -> np.ndarray:
 
 
 def describe_missing(label: str, values: np.ndarray) -> list[str]:
-    """List the years with NaN for each affected area."""
-    years = np.array(config.STUDY_YEARS)
+    """Lister les campagnes manquantes de chaque zone concernée."""
+    years = np.array([season(year) for year in config.STUDY_YEARS])
     missing = np.isnan(values)
     return [
-        f"{label}, {AREA_NAMES[row]}: {', '.join(map(str, years[missing[row]]))}"
+        f"{label}, {area_name(AREA_NAMES[row])} : {', '.join(years[missing[row]])}"
         for row in np.flatnonzero(missing.any(axis=1))
     ]
 
 
 def annual_table(columns: dict[str, np.ndarray]) -> pd.DataFrame:
-    """Turn (area, year) arrays into one row per area and year."""
+    """Donner une ligne par zone et par campagne."""
     index = pd.MultiIndex.from_product(
         [AREA_NAMES, config.STUDY_YEARS], names=["area", "hydro_year"]
     )
@@ -112,7 +113,7 @@ def annual_table(columns: dict[str, np.ndarray]) -> pd.DataFrame:
 
 
 def debt_table(debt: Debt, normal: np.ndarray) -> pd.DataFrame:
-    """Turn the debt results into one row per area."""
+    """Donner une ligne par zone avec sa dette."""
     return pd.DataFrame(
         {
             "area": AREA_NAMES,
@@ -128,7 +129,7 @@ def debt_table(debt: Debt, normal: np.ndarray) -> pd.DataFrame:
 
 
 def start_year_table(balance: np.ndarray) -> pd.DataFrame:
-    """Turn the balances per start year into one row per area and start year."""
+    """Donner une ligne par zone et par campagne de début."""
     index = pd.MultiIndex.from_product(
         [AREA_NAMES, config.START_YEARS], names=["area", "start_year"]
     )
@@ -136,62 +137,78 @@ def start_year_table(balance: np.ndarray) -> pd.DataFrame:
 
 
 def print_missing(problems: list[str]) -> None:
-    """Report every missing annual value, or state that there is none."""
-    print(f"Areas with missing annual values: {len(problems)}")
+    """Signaler chaque valeur annuelle manquante, ou leur absence."""
+    say(f"Séries annuelles incomplètes : {len(problems)}")
     for problem in problems:
-        print(f"  {problem}")
+        say(f"  {problem}")
 
 
 def print_debt(table: pd.DataFrame) -> None:
-    """Print the debt per area and how to read it."""
+    """Afficher la dette de chaque zone et la façon de la lire."""
+    recovery = season(config.RECOVERY_YEAR)
     shown = pd.DataFrame(
         {
-            "area": table["area"],
-            "normal mm": table["normal_rain_mm"].round(),
-            "debt 2025 mm": table["debt_2025_mm"].round(),
-            "months": table["debt_2025_months_of_normal_rain"].round(1),
-            "m3/ha": table["debt_2025_m3_per_ha"].round(),
-            "2026 vs normal mm": table["anomaly_2026_mm"].round(),
-            "repaid %": (table["repaid_share"] * 100).round(),
-            "still owed mm": table["remaining_debt_2026_mm"].round(),
+            "zone": table["area"].map(area_name),
+            "normale": table["normal_rain_mm"].map(number),
+            "dette avant": table["debt_2025_mm"].map(number),
+            "mois": table["debt_2025_months_of_normal_rain"].map(number, digits=1),
+            "m³/ha": table["debt_2025_m3_per_ha"].map(number),
+            "écart": table["anomaly_2026_mm"].map(number),
+            "remboursé": [
+                repaid_text(debt, share)
+                for debt, share in zip(
+                    table["debt_2025_mm"], table["repaid_share"], strict=True
+                )
+            ],
+            "reste": table["remaining_debt_2026_mm"].map(number),
         }
     )
-    print("\nRain debt, hydrological years 2019 to 2025, and the 2026 repayment")
-    print(shown.to_string(index=False, float_format="{:g}".format))
-    print(
-        "\nnormal: mean annual rain, 1991 to 2020."
-        "\nmonths: debt in months of normal rain."
-        "\nrepaid: below 0 means 2026 was drier than normal and the debt grew;"
-        "\n  above 100 means 2026 brought more than the debt;"
-        "\n  NaN means there was no debt to repay."
+    say(f"\nDette de pluie avant {recovery} et remboursement en {recovery} (mm)")
+    print(shown.to_string(index=False))
+    baseline = config.BASELINE_YEARS
+    say(
+        f"\nnormale : pluie moyenne par campagne, de {season(baseline[0])} à "
+        f"{season(baseline[-1])}."
+        "\nmois : dette exprimée en mois de pluie normale."
+        f"\nécart : pluie de {recovery} moins la normale."
+        "\nremboursé : une valeur négative signifie que la dette a augmenté ;"
+        "\n  au-dessus de 100 %, la pluie a apporté plus que la dette."
+        "\nreste : reste à rembourser."
     )
 
 
 def print_start_years(balance: np.ndarray) -> None:
-    """Print the recovery-year balance for each start year."""
-    frame = pd.DataFrame(balance, index=AREA_NAMES, columns=list(config.START_YEARS))
-    print(
-        f"\nBalance in {config.RECOVERY_YEAR} by first hydrological year counted (mm)"
+    """Afficher le solde final selon la première campagne comptée."""
+    frame = pd.DataFrame(
+        balance,
+        index=[area_name(name) for name in AREA_NAMES],
+        columns=[season(year) for year in config.START_YEARS],
     )
-    print(frame.round().to_string(float_format="{:.0f}".format))
+    say(
+        f"\nSolde à la fin de {season(config.RECOVERY_YEAR)} selon la première "
+        "campagne comptée (mm)"
+    )
+    print(frame.map(number).to_string())
 
 
 def print_indices(rain_index: np.ndarray, balance_index: np.ndarray) -> None:
-    """Print the drought indices from 2019 to 2026."""
+    """Afficher les indices de sécheresse depuis le début de la sécheresse."""
     titles = {
-        "Annual rain index": rain_index,
-        "Rain minus ET0 index": balance_index,
+        "Indice de sécheresse, pluie seule": rain_index,
+        "Indice de sécheresse, pluie moins ET0": balance_index,
     }
     for title, values in titles.items():
         frame = pd.DataFrame(
-            values[:, DEBT_PERIOD], index=AREA_NAMES, columns=list(DEBT_YEARS)
+            values[:, DEBT_PERIOD],
+            index=[area_name(name) for name in AREA_NAMES],
+            columns=[season(year) for year in DEBT_YEARS],
         )
-        print(f"\n{title} (0 = median year, -1 or less = dry, 1 or more = wet)")
-        print(frame.round(1).to_string())
+        say(f"\n{title} (0 : médiane ; −1 ou moins : sec ; 1 ou plus : arrosé)")
+        print(frame.map(number, digits=1).to_string())
 
 
 def run_analysis(folder: Path = config.PROCESSED_DIR) -> tuple[np.ndarray, np.ndarray]:
-    """Compute, save and print the rain debt; return annual rain and ET0."""
+    """Calculer, enregistrer et afficher la dette ; donner la pluie et l'ET0."""
     rain = load_rain_cube(folder).sum(axis=2)
     et0 = load_annual_et0(folder)
     surplus = rain - et0
@@ -224,10 +241,13 @@ def run_analysis(folder: Path = config.PROCESSED_DIR) -> tuple[np.ndarray, np.nd
         folder / "start_year.csv", index=False, float_format="%.3f"
     )
 
-    print_missing([*describe_missing("rain", rain), *describe_missing("ET0", et0)])
+    print_missing([*describe_missing("pluie", rain), *describe_missing("ET0", et0)])
     print_debt(debts)
     print_start_years(start_balance)
     print_indices(rain_index, balance_index)
-    print("\nRain debt describes rainfall only, not dam or groundwater levels.")
-    print(f"Saved annual.csv, debt.csv and start_year.csv to {folder}")
+    say(
+        "\nLa dette de pluie ne mesure que la pluie, pas les barrages ni les nappes "
+        "souterraines."
+    )
+    say(f"annual.csv, debt.csv et start_year.csv enregistrés dans {folder}")
     return rain, et0

@@ -1,14 +1,14 @@
-"""Project-wide paths, dates and farming areas.
+"""Chemins, dates et zones agricoles du projet.
 
-A hydrological year runs from 1 September to 31 August and is named by its end
-year: 2025/26 is 2026. Hydrological month 1 is September.
+Une campagne agricole va du 1er septembre au 31 août. Le code la désigne par son année
+de fin : 2025/26 est 2026. Le mois 1 est septembre.
 """
 
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-# Resolved from the source tree, so the package must be installed with `pip install -e`.
+# Chemin déduit du code source : installer le paquet avec `pip install -e`.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
@@ -20,18 +20,18 @@ HYDRO_YEAR_START_MONTH = 9
 STUDY_START = date(1981, 9, 1)
 STUDY_END = date(2026, 8, 31)
 
-# Python ranges exclude their upper bound.
+# En Python, la borne supérieure d'un range est exclue.
 STUDY_YEARS = range(1982, 2027)
 BASELINE_YEARS = range(1991, 2021)
 DROUGHT_YEARS = range(2019, 2026)
 RECOVERY_YEAR = 2026
-# First years tried for the balance; the main result starts in DROUGHT_YEARS[0].
+# Débuts testés pour le solde ; le résultat principal part de DROUGHT_YEARS[0].
 START_YEARS = range(2015, 2021)
 
 
 @dataclass(frozen=True, slots=True)
 class Area:
-    """A farming area represented by one point, in decimal degrees."""
+    """Zone agricole représentée par un point, en degrés décimaux."""
 
     name: str
     latitude: float

@@ -1,4 +1,6 @@
-"""Tests for the command line."""
+"""Tests de la ligne de commande."""
+
+import re
 
 import pytest
 
@@ -7,14 +9,14 @@ from raindebt.clean import CleanError
 
 
 def replace_steps(monkeypatch: pytest.MonkeyPatch, failing: str = "") -> list[str]:
-    """Replace the three steps with recorders, one of which may fail."""
+    """Remplacer les trois étapes par des témoins, dont un peut échouer."""
     calls: list[str] = []
 
     def record(name: str):
         def step(args: object) -> int:
             calls.append(name)
             if name == failing:
-                raise CleanError("broken file")
+                raise CleanError("fichier abîmé")
             return 0
 
         return step
@@ -36,9 +38,22 @@ def test_all_stops_at_the_first_error(
     calls = replace_steps(monkeypatch, failing="clean")
     assert cli.main(["all"]) == 1
     assert calls == ["clean"]
-    assert capsys.readouterr().err == "error: broken file\n"
+    assert capsys.readouterr().err == "erreur\N{NO-BREAK SPACE}: fichier abîmé\n"
 
 
 def test_info_lists_the_areas(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["info"]) == 0
-    assert "Tafilalet" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "Tafilalet" in output
+    assert "Zaër" in output
+    assert "Période étudiée" in output
+
+
+def test_help_and_errors_are_in_french(capsys: pytest.CaptureFixture[str]) -> None:
+    for arguments in (["--help"], ["fetch", "--help"], ["inconnue"], []):
+        with pytest.raises(SystemExit):
+            cli.main(arguments)
+        captured = capsys.readouterr()
+        shown = captured.out + captured.err
+        assert shown.count("utilisation") == 1
+        assert not re.search(r"\b(usage|show|error|invalid|required)\b", shown)

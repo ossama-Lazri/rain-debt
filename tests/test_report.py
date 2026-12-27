@@ -1,4 +1,4 @@
-"""Tests for the figures and the web page, using small synthetic tables."""
+"""Tests des figures, de la page web et du CSV, surtout sur des tables fictives."""
 
 import json
 import re
@@ -11,21 +11,23 @@ import pandas as pd
 import pytest
 
 from raindebt import charts, config, page, report
+from raindebt.french import NO_DATA, area_name, number, percent, quantity, typeset
 from raindebt.stats import NO_TREND_EVIDENCE, REPORTED_YEARS
 
 NAMES = [area.name for area in config.AREAS]
+INTERNAL = {area_name(name): name for name in NAMES}
 FIGURES = ["debt_ledger", "drought_heatmap", "repaid_share", "repayment_odds"]
 
 
 def make_tables() -> dict[str, pd.DataFrame]:
-    """Build tables that include missing data, no debt, and extreme repayments."""
+    """Créer des tables avec données manquantes, sans dette ou trop remboursées."""
     years = list(config.STUDY_YEARS)
     before = np.linspace(100, 1200, 12)
     recovery = 0.3 * before
-    recovery[0] = 2 * before[0]  # more than repaid
-    recovery[1] = -40.0  # the debt grew
-    before[2], recovery[2] = 0.0, 50.0  # no debt
-    before[3], recovery[3] = np.nan, np.nan  # missing data
+    recovery[0] = 2 * before[0]  # plus que remboursé
+    recovery[1] = -40.0  # la dette a augmenté
+    before[2], recovery[2] = 0.0, 50.0  # pas de dette
+    before[3], recovery[3] = np.nan, np.nan  # données manquantes
     with np.errstate(divide="ignore", invalid="ignore"):
         share = np.where(before > 0, recovery / before, np.nan)
     remaining = np.maximum(before - recovery, 0)
@@ -95,7 +97,7 @@ def make_tables() -> dict[str, pd.DataFrame]:
 
 @pytest.fixture(scope="module")
 def docs(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Build the report once from synthetic tables."""
+    """Construire une fois le rapport avec les tables fictives."""
     folder = tmp_path_factory.mktemp("processed")
     for name, table in make_tables().items():
         table.to_csv(folder / f"{name}.csv", index=False)
@@ -105,13 +107,13 @@ def docs(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def visible_text(html: str) -> str:
-    """Return the page text without tags, styles or scripts."""
+    """Donner le texte de la page, sans balises, styles ni scripts."""
     hidden = r"<style>.*?</style>|<script.*?</script>|<[^>]+>"
     return unescape(re.sub(hidden, " ", html, flags=re.DOTALL))
 
 
 class Tags(HTMLParser):
-    """Collect every tag with its attributes."""
+    """Relever chaque balise avec ses attributs."""
 
     def __init__(self, html: str) -> None:
         super().__init__()
@@ -126,7 +128,7 @@ class Tags(HTMLParser):
 
 
 def embedded_data(html: str) -> dict:
-    """Read the JSON of the page."""
+    """Lire le JSON de la page."""
     found = re.findall(
         r'<script type="application/json" id="data">(.*?)</script>', html
     )
@@ -136,19 +138,19 @@ def embedded_data(html: str) -> dict:
 
 @pytest.fixture(scope="module")
 def html(docs: Path) -> str:
-    """Return the generated page."""
+    """Donner la page produite."""
     return (docs / "index.html").read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
 def published() -> dict[str, pd.DataFrame]:
-    """Load the committed result tables."""
+    """Charger les tables de résultats du dépôt."""
     return report.load_tables(config.PROCESSED_DIR)
 
 
 @pytest.fixture(scope="module")
 def real_page(published: dict[str, pd.DataFrame]) -> str:
-    """Build the page from the committed tables, without drawing the figures."""
+    """Construire la page avec les tables du dépôt, sans dessiner les figures."""
     chart = charts.Chart("debt_ledger.png", charts.ledger_title(published["debt"]), "x")
     return report.build_page(published, [chart])
 
@@ -166,12 +168,16 @@ def test_page_does_not_load_the_figures(html: str) -> None:
 
 def test_page_has_no_raw_missing_values(html: str) -> None:
     text = visible_text(html)
-    assert not re.search(
-        r"\b(nan|inf|none|undefined)\b", text.replace("None of", ""), re.I
-    )
-    for words in ("no data", "no debt", "more than 30 years", "200%", "Fully repaid"):
+    assert not re.search(r"\b(nan|inf|none|undefined)\b", text, re.I)
+    for words in (
+        "données manquantes",
+        "pas de dette",
+        "plus de 30\N{NO-BREAK SPACE}ans",
+        "200\N{NO-BREAK SPACE}%",
+        "Dette remboursée",
+    ):
         assert words in text
-    assert "Debt grew by 40 mm" in text
+    assert "La dette a augmenté de 40\N{NO-BREAK SPACE}mm" in text
     assert "nan" not in " ".join(re.findall(r'style="([^"]*)"', html))
 
 
@@ -210,7 +216,7 @@ def test_headings_do_not_skip_a_level(html: str) -> None:
 
 
 def test_everything_is_in_the_page_without_javascript(real_page: str) -> None:
-    assert real_page.count('<li><a href="#area=') == 24
+    assert real_page.count('<li><a href="#zone=') == 24
     assert real_page.count("<article") == real_page.count("data-odds=") == 12
     assert len(re.findall(r'<td[^>]*style="--i:', real_page)) == 12 * 45
 
@@ -225,7 +231,8 @@ def test_results_table_matches_the_files(
     columns = [name for name in debt.columns if name != "remaining_debt_2026_mm"]
     order = []
     for row in rows:
-        area = re.search(r'data-v="([^"]*)">', row).group(1)
+        shown = re.search(r'data-v="([^"]*)">', row).group(1)
+        area = INTERNAL[shown]
         values = [float(v) for v in re.findall(r'<td data-v="([^"]*)"', row)]
         expected = [
             *debt.loc[area, columns],
@@ -233,9 +240,11 @@ def test_results_table_matches_the_files(
             repayment.loc[area, "repaid_within_30_years"],
         ]
         np.testing.assert_allclose(values[:-1], expected, rtol=1e-5)
-        order.append(area)
+        order.append(area_name(area))
     owed = debt["remaining_debt_2026_mm"]
-    assert order == owed.sort_values(ascending=False).index.tolist()
+    assert order == [
+        area_name(area) for area in owed.sort_values(ascending=False).index
+    ]
 
 
 def test_hero_bars_match_the_files(
@@ -247,7 +256,7 @@ def test_hero_bars_match_the_files(
     items = hero.split("</li>")[:-1]
     assert len(items) == 12
     for item in items:
-        area = re.search(r'class="name">([^<]*)', item).group(1)
+        area = INTERNAL[re.search(r'class="name">([^<]*)', item).group(1)]
         size = {
             name: float(value) * scale
             for name, value in re.findall(r'<i class="(\w+)" style="--s:([\d.]+)', item)
@@ -255,12 +264,12 @@ def test_hero_bars_match_the_files(
         before, after = debt.loc[area, ["debt_2025_mm", "remaining_debt_2026_mm"]]
         assert size["owed"] + size.get("back", 0) == pytest.approx(before, abs=0.2)
         assert size["owed"] + size.get("grew", 0) == pytest.approx(after, abs=0.2)
-        assert f"{charts.number(after)} mm" in item
+        assert quantity(after) in item
 
 
 def test_hero_explains_that_areas_can_be_selected(real_page: str) -> None:
     hero = real_page.split('<div class="depth">')[1].split("</header>")[0]
-    assert hero.count("Select an area to see its history.") == 1
+    assert hero.count("Choisir une zone pour voir son historique.") == 1
     assert ".wells a:focus-visible .name" in page.asset("style.css")
 
 
@@ -272,10 +281,10 @@ def test_balance_and_history_match_the_annual_table(
         key = page.slug(area)
         panel = real_page.split(f'data-panel="{key}"')[1].split("</article>")[0]
         balance = table["balance_mm"].dropna()
-        assert re.findall(r"<b>([^<]*)</b>", panel) == [*map(charts.number, balance)]
+        assert re.findall(r"<b>([^<]*)</b>", panel) == [*map(number, balance)]
         row = real_page.split(f'data-row="{key}"')[1].split("</tr>")[0]
         shown = re.findall(r"<td[^>]*>([^<]*)</td>", row)
-        assert shown == [charts.number(value, 1) for value in table["rain_index"]]
+        assert shown == [number(value, 1) for value in table["rain_index"]]
 
 
 def test_embedded_odds_match_the_file(
@@ -290,7 +299,7 @@ def test_embedded_odds_match_the_file(
         assert shares == sorted(shares, reverse=True)
         column = repayment[f"repaid_within_{years}_years"]
         assert {area: share for area, share, _ in period["rows"]} == column.to_dict()
-        assert f"within {years} years" in period["title"]
+        assert f"en {years}\N{NO-BREAK SPACE}ans" in period["title"]
     assert data["start"] == page.slug(
         published["debt"].set_index("area")["remaining_debt_2026_mm"].idxmax()
     )
@@ -299,7 +308,7 @@ def test_embedded_odds_match_the_file(
 def test_embedded_json_is_valid_with_missing_values(html: str) -> None:
     data = embedded_data(html)
     assert len(data["areas"]) == 12
-    assert [page.slug(NAMES[3]), 0.0, "no data"] in data["odds"]["30"]["rows"]
+    assert [page.slug(NAMES[3]), 0.0, NO_DATA] in data["odds"]["30"]["rows"]
 
 
 def test_inserted_text_is_escaped() -> None:
@@ -319,18 +328,18 @@ def test_inserted_text_is_escaped() -> None:
 @pytest.mark.parametrize(
     ("before", "after", "share", "note", "parts"),
     [
-        (100.0, 70.0, 0.3, "30% repaid", ["owed", "back"]),
-        (100.0, 0.0, 1.4, "Fully repaid", ["back"]),
-        (100.0, 120.0, -0.2, "Debt grew by 20 mm", ["owed", "grew"]),
-        (0.0, 0.0, np.nan, "no debt", []),
-        (0.0, 15.0, np.nan, "New debt of 15 mm", ["grew"]),
-        (np.nan, np.nan, np.nan, "no data", []),
+        (100.0, 70.0, 0.3, "Remboursé : 30 %", ["owed", "back"]),
+        (100.0, 0.0, 1.4, "Dette remboursée", ["back"]),
+        (100.0, 120.0, -0.2, "La dette a augmenté de 20 mm", ["owed", "grew"]),
+        (0.0, 0.0, np.nan, "pas de dette", []),
+        (0.0, 15.0, np.nan, "Nouvelle dette de 15 mm", ["grew"]),
+        (np.nan, np.nan, np.nan, NO_DATA, []),
     ],
 )
 def test_special_cases(
     before: float, after: float, share: float, note: str, parts: list[str]
 ) -> None:
-    assert page.change_note(before, after, share) == note
+    assert page.change_note(before, after, share) == typeset(note)
     drawn = page.bars(before, after, 200.0)
     assert re.findall(r'class="(\w+)"', drawn) == parts
     row = pd.Series(
@@ -344,17 +353,17 @@ def test_special_cases(
     )
     sentence = page.area_sentence(row)
     assert "nan" not in sentence
-    assert ("still owed" in sentence) == (note == "30% repaid")
-    assert ("the debt grew" in sentence) == note.startswith("Debt grew")
+    assert ("Il reste" in sentence) == note.startswith("Remboursé")
+    assert ("la dette a augmenté" in sentence) == note.startswith("La dette")
 
 
 @pytest.mark.parametrize(
     ("remaining", "expected"),
     [
-        ([5.0, 5.0], "The rain debt didn\N{RIGHT SINGLE QUOTATION MARK}t."),
-        ([5.0, 0.0], "1 of 2 areas still owe rain."),
-        ([0.0, 0.0], "The rain debt is repaid."),
-        ([5.0, np.nan], "The rain debt didn\N{RIGHT SINGLE QUOTATION MARK}t."),
+        ([5.0, 5.0], "La dette de pluie, non."),
+        ([5.0, 0.0], "1 des 2 zones a encore une dette."),
+        ([0.0, 0.0], "La dette de pluie est remboursée."),
+        ([5.0, np.nan], "La dette de pluie, non."),
     ],
 )
 def test_headline_follows_the_values(remaining: list[float], expected: str) -> None:
@@ -365,18 +374,18 @@ def test_headline_follows_the_values(remaining: list[float], expected: str) -> N
 def test_balance_above_normal_is_drawn_above_the_line() -> None:
     values = [50.0, -100.0, -50.0, -150.0, -100.0, -120.0, -100.0, -40.0]
     chart = page.balance_chart(pd.Series(values, index=range(2019, 2027)))
-    assert "deepest at the end of 2021/22: 150 mm" in chart
+    assert typeset("Dette la plus forte : 150 mm, à la fin de 2021/22") in chart
     assert chart.count('class="plus"') == 1
     assert '<i class="plus" style="--s:0.2500">' in chart
-    assert "never fell below normal" in page.balance_chart(
+    assert "jamais passé sous la normale" in page.balance_chart(
         pd.Series([10.0] * 8, index=range(2019, 2027))
     )
 
 
 def test_panel_says_in_words_that_the_debt_grew(real_page: str) -> None:
     panel = real_page.split('data-panel="moulouya"')[1].split("</article>")[0]
-    assert "<dd>Nothing, the debt grew</dd>" in panel
-    assert "so the debt grew to" in panel
+    assert "<dd>Rien, la dette a augmenté</dd>" in panel
+    assert "la dette a augmenté et atteint" in panel
 
 
 def test_every_limit_and_credit_is_kept(
@@ -391,13 +400,13 @@ def test_every_limit_and_credit_is_kept(
         report.trend_sentence(published["trends"]),
         report.QUESTION,
         report.POWER_ACKNOWLEDGEMENT,
-        "Weather data by Open-Meteo.com",
+        "Données météo par Open-Meteo.com",
         "CC BY 4.0",
         "Archivo",
         "SIL Open Font License",
     ]
     for sentence in sentences:
-        assert sentence in text
+        assert " ".join(typeset(sentence).split()) in text
 
 
 def test_font_and_licence_exist_and_sizes_stay_small(real_page: str) -> None:
@@ -420,7 +429,7 @@ def test_published_page_is_up_to_date(real_page: str) -> None:
 def test_page_numbers_follow_the_tables(docs: Path) -> None:
     text = visible_text((docs / "index.html").read_text())
     for value in make_tables()["debt"]["debt_2025_mm"].dropna():
-        assert f"{value:,.0f}" in text
+        assert number(value) in text
 
 
 def test_missing_tables_are_explained(tmp_path: Path) -> None:
@@ -430,22 +439,26 @@ def test_missing_tables_are_explained(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [(-1234.4, "\N{MINUS SIGN}1,234"), (-0.2, "0"), (np.nan, "no data")],
+    [(-1234.4, "\N{MINUS SIGN}1\N{NO-BREAK SPACE}234"), (-0.2, "0"), (np.nan, NO_DATA)],
 )
 def test_number(value: float, expected: str) -> None:
-    assert charts.number(value) == expected
+    assert number(value) == expected
 
 
 @pytest.mark.parametrize(
-    ("share", "expected"), [(0.0, "0%"), (0.001, "<1%"), (1.5, "150%")]
+    ("share", "expected"), [(0.0, "0 %"), (0.001, "moins de 1 %"), (1.5, "150 %")]
 )
 def test_percent(share: float, expected: str) -> None:
-    assert charts.percent(share) == expected
+    assert percent(share) == expected.replace(" %", "\N{NO-BREAK SPACE}%")
 
 
 @pytest.mark.parametrize(
     ("remaining", "expected"),
-    [([5, 5], "All 2"), ([5, 0], "1 of 2"), ([0, 0], "None of the")],
+    [
+        ([5, 5], "Les 2 zones ont encore"),
+        ([5, 0], "1 des 2 zones a encore"),
+        ([0, 0], "Aucune zone n’a plus"),
+    ],
 )
 def test_ledger_title_follows_the_values(remaining: list[int], expected: str) -> None:
     debt = pd.DataFrame({"remaining_debt_2026_mm": remaining})
@@ -460,16 +473,16 @@ def test_repaid_title_follows_the_values() -> None:
             "repaid_share": [0.4, -0.1],
         }
     )
-    assert "at most 40%" in charts.repaid_title(debt)
-    assert "grew in B" in charts.repaid_title(debt)
-    assert "cleared the rain debt in 1 of 2" in charts.repaid_title(
+    assert typeset("plus de 40 % de sa dette") in charts.repaid_title(debt)
+    assert "augmenté dans la zone B" in charts.repaid_title(debt)
+    assert "1 des 2 zones a remboursé toute sa dette" in charts.repaid_title(
         debt.assign(repaid_share=[1.2, 0.5])
     )
-    assert "No area" in charts.repaid_title(debt.assign(debt_2025_mm=0.0))
+    assert "Aucune zone" in charts.repaid_title(debt.assign(debt_2025_mm=0.0))
 
 
 def make_trends(demand: dict[str, str]) -> pd.DataFrame:
-    """Build trends with unclear rain and the given ET0 conclusions."""
+    """Créer des tendances : pluie sans conclusion, ET0 au choix."""
     return pd.DataFrame(
         {
             "variable": ["rain"] * len(demand) + ["ET0"] * len(demand),
@@ -487,27 +500,28 @@ def test_trend_sentence_reports_increases_and_decreases() -> None:
         "Gharb": NO_TREND_EVIDENCE,
     }
     sentence = report.trend_sentence(make_trends(demand))
-    assert "increasing in 1 of 4 areas and decreasing in Abda and Souss" in sentence
+    expected = "augmente dans 1 des 4 zones et diminue dans les zones Abda et Souss"
+    assert expected in sentence
     assert "Gharb" not in sentence
-    assert "Abda probably includes sea, so its result is uncertain" in sentence
+    assert "résultat de la zone Abda est incertain" in sentence
 
 
 def test_trend_sentence_warns_about_sea_only_when_abda_decreases() -> None:
     other = report.trend_sentence(
         make_trends({"Abda": "increasing", "Souss": "decreasing"})
     )
-    assert "decreasing in Souss" in other
-    assert "sea" not in other
+    assert "diminue dans la zone Souss" in other
+    assert " mer" not in other
     none = report.trend_sentence(make_trends({"Abda": NO_TREND_EVIDENCE}))
-    assert "decreasing" not in none
+    assert "diminue" not in none
 
 
 @pytest.mark.parametrize(
     ("second", "expected"),
     [
-        ([-5.0, -10.0], "all 2 areas are in debt"),
-        ([5.0, 10.0], "1 of 2 areas are in debt"),
-        ([5.0, -10.0], "between 1 and 2 of 2 areas are in debt"),
+        ([-5.0, -10.0], "les 2 zones ont encore une dette"),
+        ([5.0, 10.0], "1 des 2 zones a encore une dette"),
+        ([5.0, -10.0], "entre 1 et 2 des 2 zones ont encore une dette"),
     ],
 )
 def test_start_year_sentence_follows_the_values(
@@ -522,7 +536,8 @@ def test_start_year_sentence_follows_the_values(
     )
     sentence = report.start_year_sentence(table)
     assert expected in sentence
-    assert "balance of A varies most, from \N{MINUS SIGN}300 to" in sentence
+    assert "dans la zone A que le solde varie le plus" in sentence
+    assert typeset("de \N{MINUS SIGN}300 à") in sentence
 
 
 def test_title_wrapping_leaves_no_single_word() -> None:

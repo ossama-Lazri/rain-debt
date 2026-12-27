@@ -1,7 +1,7 @@
-"""Turn the raw files into checked daily and monthly tables.
+"""Transformer les fichiers bruts en tables quotidiennes et mensuelles contrôlées.
 
-`rain_mm` is ERA5 rainfall. `rain_power_mm` is NASA POWER rainfall, kept only for
-comparison. Temperatures come from NASA POWER.
+`rain_mm` est la pluie ERA5. `rain_power_mm` est la pluie NASA POWER, gardée pour
+comparaison. Les températures viennent de NASA POWER.
 """
 
 import json
@@ -23,6 +23,7 @@ from raindebt.fetch import (
     get_object,
     read_fill_value,
 )
+from raindebt.french import CHECKS, PERIODS, area_name, number, say, season
 
 POWER_COLUMNS = {
     "PRECTOTCORR": "rain_power_mm",
@@ -37,38 +38,38 @@ MONTH_KEY = ["area", "hydro_year", "hydro_month"]
 MAX_TEMPERATURE_GAP_DAYS = 3
 MIN_VALID_RAIN_SHARE = 0.9
 
-# Daily totals above this are reported for review but never changed.
+# Au-dessus, le total du jour est signalé pour vérification, jamais modifié.
 EXTREME_RAIN_MM = 200
 
-# A NASA POWER storm is unsupported when ERA5 has less than this share of its rain
-# over the three days centred on it.
+# Une forte pluie NASA POWER n'est pas confirmée si ERA5 en a moins que cette part
+# sur les trois jours centrés sur elle.
 STORM_MM = 50
 MIN_SUPPORT_SHARE = 0.2
 COMPARISON_PERIODS = {"1982-2019": 1982, "2020-2025": 2020, "2026": 2026}
 
-# ERA5 answers with the centre of a 0.25 degree cell, POWER with the exact point.
+# ERA5 répond avec le centre d'une maille de 0,25 degré, POWER avec le point exact.
 COORDINATE_TOLERANCE = {ERA5.name: 0.25, POWER.name: 0.001}
 
-# Problems that make the daily table ambiguous, so processing stops.
+# Problèmes qui rendent la table quotidienne ambiguë : le traitement s'arrête.
 STRUCTURAL_CHECKS = ["duplicate_dates", "outside_period"]
 
 
 class CleanError(Exception):
-    """The raw data cannot be turned into reliable tables."""
+    """Les données brutes ne permettent pas d'obtenir des tables fiables."""
 
 
 def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """Build a JSON object, refusing repeated keys that json would overwrite."""
+    """Construire un objet JSON en refusant les clés répétées, que json écraserait."""
     result = dict(pairs)
     if len(result) != len(pairs):
         keys = pd.Series([key for key, _ in pairs])
         repeated = keys[keys.duplicated()].unique()
-        raise CleanError(f"{len(repeated)} duplicate keys, first: {repeated[0]}")
+        raise CleanError(f"clés en double : {len(repeated)}, dont {repeated[0]}")
     return result
 
 
 def read_power(payload: dict[str, Any]) -> tuple[pd.DataFrame, float, float]:
-    """Return NASA POWER values by day text, then latitude and longitude."""
+    """Donner les valeurs NASA POWER par jour, puis la latitude et la longitude."""
     values = {
         column: get_object(payload, "properties", "parameter", name)
         for name, column in POWER_COLUMNS.items()
@@ -79,7 +80,7 @@ def read_power(payload: dict[str, Any]) -> tuple[pd.DataFrame, float, float]:
 
 
 def read_era5(payload: dict[str, Any]) -> tuple[pd.DataFrame, float, float]:
-    """Return ERA5 rain by day text, then latitude and longitude."""
+    """Donner la pluie ERA5 par jour, puis la latitude et la longitude."""
     frame = era5_series(payload).astype(float).to_frame("rain_mm")
     return frame, payload["latitude"], payload["longitude"]
 
@@ -88,10 +89,12 @@ READERS = {ERA5.name: read_era5, POWER.name: read_power}
 
 
 def load_area(source: Source, area: Area, raw_dir: Path) -> pd.DataFrame:
-    """Load one raw file as daily rows, with missing values as NaN."""
+    """Charger un fichier brut, un jour par ligne, valeurs manquantes en NaN."""
     path = source.path(area, raw_dir)
     if not path.exists():
-        raise CleanError(f"{path} not found; run 'python -m raindebt fetch' first")
+        raise CleanError(
+            f"{path} est introuvable ; lancer d'abord « python -m raindebt fetch »"
+        )
     try:
         payload = json.loads(
             path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
@@ -100,12 +103,13 @@ def load_area(source: Source, area: Area, raw_dir: Path) -> pd.DataFrame:
         dates = pd.to_datetime(frame.index)
         distance = max(abs(latitude - area.latitude), abs(longitude - area.longitude))
     except (CleanError, FetchError, KeyError, TypeError, ValueError) as error:
-        raise CleanError(f"{path}: {type(error).__name__}: {error}") from error
+        raise CleanError(f"{path} : {type(error).__name__} : {error}") from error
 
     if distance > COORDINATE_TOLERANCE[source.name]:
         raise CleanError(
-            f"{path}: file is for {latitude}, {longitude} but config.py has "
-            f"{area.latitude}, {area.longitude}; run 'fetch --force'"
+            f"{path} : le fichier correspond au point {latitude}, {longitude}, mais "
+            f"config.py indique {area.latitude}, {area.longitude} ; lancer "
+            "« python -m raindebt fetch --force »"
         )
     return (
         frame.rename_axis("date")
@@ -116,14 +120,14 @@ def load_area(source: Source, area: Area, raw_dir: Path) -> pd.DataFrame:
 
 
 def load_source(source: Source, areas: Sequence[Area], raw_dir: Path) -> pd.DataFrame:
-    """Load every area of one source into a tidy daily table."""
+    """Réunir toutes les zones d'une source dans une table quotidienne."""
     return pd.concat(
         [load_area(source, area, raw_dir) for area in areas], ignore_index=True
     )
 
 
 def check_dates(daily: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
-    """Count date problems per area. A missing day is a date with no row at all."""
+    """Compter les problèmes de dates par zone. Un jour absent n'a aucune ligne."""
     in_period = daily["date"].between(pd.Timestamp(start), pd.Timestamp(end))
     duplicate = daily.duplicated(["area", "date"])
     expected_days = len(pd.date_range(start, end))
@@ -144,7 +148,7 @@ def check_dates(daily: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
 
 
 def unsupported_storms(daily: pd.DataFrame) -> pd.Series:
-    """Flag NASA POWER storms that ERA5 does not show within one day."""
+    """Repérer les fortes pluies NASA POWER absentes d'ERA5 à un jour près."""
     nearby = daily.groupby("area", sort=False)["rain_mm"].transform(
         lambda rain: rain.rolling(3, center=True, min_periods=1).sum()
     )
@@ -153,7 +157,7 @@ def unsupported_storms(daily: pd.DataFrame) -> pd.Series:
 
 
 def check_values(daily: pd.DataFrame) -> pd.DataFrame:
-    """Count missing and suspicious values per area."""
+    """Compter les valeurs manquantes ou suspectes par zone."""
     return (
         daily.assign(
             no_rain=daily["rain_mm"].isna(),
@@ -179,11 +183,16 @@ def check_values(daily: pd.DataFrame) -> pd.DataFrame:
 
 
 def stop_on_structural_problems(report: pd.DataFrame, source: Source) -> None:
-    """Raise an error naming the areas with duplicate or out-of-period dates."""
+    """S'arrêter si des zones ont des dates en double ou hors période."""
     failed = report[report[STRUCTURAL_CHECKS].gt(0).any(axis="columns")]
     if not failed.empty:
-        table = failed[["area", *STRUCTURAL_CHECKS]].to_string(index=False)
-        raise CleanError(f"structural problems in the {source.name} data:\n{table}")
+        table = failed.assign(area=failed["area"].map(area_name))[
+            ["area", *STRUCTURAL_CHECKS]
+        ].rename(columns={"area": "zone", **CHECKS})
+        raise CleanError(
+            f"dates inutilisables dans les données {source.name} :\n"
+            f"{table.to_string(index=False)}"
+        )
 
 
 def complete_calendar(
@@ -193,7 +202,7 @@ def complete_calendar(
     start: date,
     end: date,
 ) -> pd.DataFrame:
-    """Join both sources on a full calendar; days without data hold NaN."""
+    """Réunir les deux sources sur un calendrier complet ; NaN sans donnée."""
     names = [area.name for area in areas]
     return (
         pd.MultiIndex.from_product(
@@ -206,9 +215,9 @@ def complete_calendar(
 
 
 def fill_short_gaps(series: pd.Series) -> pd.Series:
-    """Interpolate gaps of up to 3 days and leave longer gaps untouched.
+    """Interpoler les trous de 3 jours au plus et laisser les autres.
 
-    `interpolate(limit=3)` alone would also fill the first 3 days of longer gaps.
+    Seul, `interpolate(limit=3)` remplirait aussi le début des trous plus longs.
     """
     missing = series.isna()
     gap_length = missing.groupby((~missing).cumsum()).transform("sum")
@@ -218,14 +227,14 @@ def fill_short_gaps(series: pd.Series) -> pd.Series:
 
 
 def clean_values(daily: pd.DataFrame) -> pd.DataFrame:
-    """Drop impossible rain values and fill short temperature gaps per area."""
+    """Retirer les pluies impossibles et combler les petits trous de température."""
     filled = daily.groupby("area", sort=False)[TEMPERATURES].transform(fill_short_gaps)
     rain = daily[RAIN].where(daily[RAIN].ge(0))
     return daily.assign(**rain, **filled)
 
 
 def add_hydro_calendar(daily: pd.DataFrame) -> pd.DataFrame:
-    """Add the hydrological year (named by its end) and month (1 = September)."""
+    """Ajouter la campagne (désignée par sa fin) et son mois (1 = septembre)."""
     month = daily["date"].dt.month
     first = config.HYDRO_YEAR_START_MONTH
     return daily.assign(
@@ -235,7 +244,7 @@ def add_hydro_calendar(daily: pd.DataFrame) -> pd.DataFrame:
 
 
 def aggregate_monthly(daily: pd.DataFrame) -> pd.DataFrame:
-    """Aggregate to months; rain is NaN when too few days are valid."""
+    """Regrouper par mois ; pluie NaN si trop peu de jours sont valides."""
     return (
         daily.assign(month_length=daily["date"].dt.days_in_month)
         .groupby(MONTH_KEY, sort=False)
@@ -263,13 +272,15 @@ def aggregate_monthly(daily: pd.DataFrame) -> pd.DataFrame:
 
 
 def verify_monthly(monthly: pd.DataFrame, areas: int, years: int) -> None:
-    """Check the number of rows and that each area and month appears once."""
+    """Vérifier le nombre de lignes et l'unicité de chaque mois par zone."""
     expected = areas * years * 12
     if len(monthly) != expected:
-        raise CleanError(f"expected {expected} monthly rows, got {len(monthly)}")
+        raise CleanError(
+            f"lignes mensuelles : {expected} attendues, {len(monthly)} obtenues"
+        )
     duplicates = int(monthly.duplicated(MONTH_KEY).sum())
     if duplicates:
-        raise CleanError(f"{duplicates} duplicate area and month keys")
+        raise CleanError(f"mois en double pour une même zone : {duplicates}")
 
 
 def add_cleaning_counts(
@@ -278,7 +289,7 @@ def add_cleaning_counts(
     after: pd.DataFrame,
     monthly: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Add the filled temperature values and rejected months to the report."""
+    """Ajouter au bilan les températures complétées et les mois écartés."""
     filled = (
         (before[TEMPERATURES].isna() & after[TEMPERATURES].notna())
         .sum(axis="columns")
@@ -299,14 +310,14 @@ def add_cleaning_counts(
 
 
 def comparison_period(hydro_year: pd.Series) -> pd.Series:
-    """Label each year with its comparison period."""
+    """Associer chaque campagne à sa période de comparaison."""
     edges = [*COMPARISON_PERIODS.values(), config.STUDY_YEARS.stop]
     labels = list(COMPARISON_PERIODS)
     return pd.cut(hydro_year, edges, right=False, labels=labels).astype(str)
 
 
 def compare_rain_sources(daily: pd.DataFrame, monthly: pd.DataFrame) -> pd.DataFrame:
-    """Compare NASA POWER rain with ERA5 per area and period."""
+    """Comparer la pluie NASA POWER à ERA5, par zone et par période."""
     key = ["area", "period"]
     storms = (
         daily.assign(
@@ -330,7 +341,7 @@ def compare_rain_sources(daily: pd.DataFrame, monthly: pd.DataFrame) -> pd.DataF
 
 
 def summarise_climate(monthly: pd.DataFrame) -> pd.DataFrame:
-    """Describe annual rain and temperature per area, using complete years only."""
+    """Résumer la pluie et la température par zone, sur les campagnes complètes."""
     return (
         monthly.groupby(["area", "hydro_year"], sort=False)
         .agg(
@@ -355,44 +366,83 @@ def print_summary(
     report: pd.DataFrame,
     comparison: pd.DataFrame,
 ) -> None:
-    """Print table sizes, quality counts and plausibility checks."""
-    print(f"Daily rows:   {len(daily):,}")
-    print(f"Monthly rows: {len(monthly):,} (as expected, all keys unique)")
+    """Afficher la taille des tables, les contrôles et les ordres de grandeur."""
+    say(f"Lignes quotidiennes : {number(len(daily))}")
+    say(f"Lignes mensuelles : {number(len(monthly))}, comme prévu, sans doublon")
 
-    print("\nQuality checks (rain is ERA5 unless the name says power)")
-    print(report.set_index("area").T.to_string())
+    say("\nContrôles de qualité, en nombre de cas par zone")
+    counts = report.assign(area=report["area"].map(area_name)).set_index("area")
+    print(counts.rename(columns=CHECKS).T.rename_axis(None, axis=1).to_string())
 
     incomplete = monthly[monthly["rain_mm"].isna()]
-    print(f"\nMonths without a rain total: {len(incomplete)}")
+    say(f"\nMois sans total de pluie : {len(incomplete)}")
     if not incomplete.empty:
-        columns = [*MONTH_KEY, "valid_rain_days", "days_in_month"]
-        print(incomplete[columns].to_string(index=False))
+        shown = pd.DataFrame(
+            {
+                "zone": incomplete["area"].map(area_name),
+                "campagne": incomplete["hydro_year"].map(season),
+                "mois (1 = septembre)": incomplete["hydro_month"],
+                "jours valides": incomplete["valid_rain_days"],
+                "jours du mois": incomplete["days_in_month"],
+            }
+        )
+        print(shown.to_string(index=False))
 
     extreme = daily.loc[daily["rain_mm"].gt(EXTREME_RAIN_MM)]
-    print(f"\nDays above {EXTREME_RAIN_MM} mm, kept unchanged: {len(extreme)}")
+    say(f"\nJours de plus de {EXTREME_RAIN_MM} mm, gardés tels quels : {len(extreme)}")
     if not extreme.empty:
-        print(extreme[["area", "date", "rain_mm"]].to_string(index=False))
+        shown = pd.DataFrame(
+            {
+                "zone": extreme["area"].map(area_name),
+                "date": extreme["date"].dt.strftime("%d/%m/%Y"),
+                "pluie (mm)": extreme["rain_mm"].map(number),
+            }
+        )
+        print(shown.to_string(index=False))
 
-    print(f"\nNASA POWER rain compared with ERA5 (storm = {STORM_MM} mm or more a day)")
-    totals = comparison.groupby("period", sort=False).agg(
-        power_storms=("power_storms", "sum"),
-        unsupported_storms=("unsupported_storms", "sum"),
-        median_correlation=("monthly_correlation", "median"),
-        lowest_correlation=("monthly_correlation", "min"),
+    say(
+        "\nPluie NASA POWER comparée à ERA5 "
+        f"(forte pluie : {STORM_MM} mm ou plus en un jour)"
     )
-    print(totals.round(2).to_string())
+    totals = comparison.groupby("period", sort=False).agg(
+        storms=("power_storms", "sum"),
+        unsupported=("unsupported_storms", "sum"),
+        median=("monthly_correlation", "median"),
+        lowest=("monthly_correlation", "min"),
+    )
+    shown = pd.DataFrame(
+        {
+            "campagnes": totals.index.map(PERIODS),
+            "fortes pluies": totals["storms"].to_numpy(),
+            "non confirmées": totals["unsupported"].to_numpy(),
+            "corrélation médiane": totals["median"].map(number, digits=2).to_numpy(),
+            "corrélation minimale": totals["lowest"].map(number, digits=2).to_numpy(),
+        }
+    )
+    print(shown.to_string(index=False))
 
-    print("\nPlausibility check (mm per hydrological year, degrees C)")
-    print(summarise_climate(monthly).to_string(index=False))
+    say("\nOrdres de grandeur (pluie en mm par campagne, température en °C)")
+    climate = summarise_climate(monthly)
+    labels = {
+        "mean_rain": "pluie moyenne",
+        "driest_year": "la plus sèche",
+        "wettest_year": "la plus arrosée",
+        "mean_temp": "température moyenne",
+    }
+    shown = pd.DataFrame(
+        {label: climate[name].map(number, digits=1) for name, label in labels.items()}
+    )
+    shown.insert(0, "zone", climate["area"].map(area_name))
+    print(shown.to_string(index=False))
 
 
 def save_tables(
     daily: pd.DataFrame, tables: dict[str, pd.DataFrame], folder: Path
 ) -> None:
-    """Write the compressed daily table and the smaller CSV files."""
+    """Écrire la table quotidienne compressée et les autres CSV."""
     folder.mkdir(parents=True, exist_ok=True)
     options: dict[str, Any] = {"index": False, "float_format": "%.3f"}
-    # A fixed timestamp keeps the compressed file identical between runs.
+    # Une date fixe garde le fichier compressé identique d'une fois à l'autre.
     gzip = {"method": "gzip", "mtime": 0}
     daily.to_csv(folder / "daily.csv.gz", compression=gzip, **options)
     for name, table in tables.items():
@@ -402,7 +452,7 @@ def save_tables(
 def load_checked(
     source: Source, areas: Sequence[Area], raw_dir: Path, start: date, end: date
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load one source and stop if its dates are unusable."""
+    """Charger une source et s'arrêter si ses dates sont inutilisables."""
     daily = load_source(source, areas, raw_dir)
     dates = check_dates(daily, start, end)
     stop_on_structural_problems(dates, source)
@@ -410,7 +460,7 @@ def load_checked(
 
 
 def run_clean() -> None:
-    """Load, check, clean, aggregate and save the study data."""
+    """Charger, contrôler, nettoyer, regrouper et enregistrer les données."""
     areas, start, end = config.AREAS, config.STUDY_START, config.STUDY_END
 
     era5, era5_dates = load_checked(ERA5, areas, config.RAW_DIR, start, end)
@@ -434,4 +484,4 @@ def run_clean() -> None:
     }
     save_tables(daily, tables, config.PROCESSED_DIR)
     print_summary(daily, monthly, report, comparison)
-    print(f"\nSaved to {config.PROCESSED_DIR}")
+    say(f"\nTables enregistrées dans {config.PROCESSED_DIR}")

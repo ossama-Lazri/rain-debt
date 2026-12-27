@@ -41,6 +41,7 @@ h1 {
   letter-spacing: -.02em;
 }
 h1 span { display: block; }
+h1 span, h2, h3, .panel h4 { text-wrap: balance; }
 h2 {
   font-size: clamp(1.75rem, 3.6vw, 2.75rem);
   font-weight: 750;
@@ -54,9 +55,8 @@ h3 {
   font-weight: 650;
   line-height: 1.25;
   max-width: 34em;
-  text-wrap: balance;
 }
-p, li { max-width: 62ch; }
+p, li { max-width: 62ch; text-wrap: pretty; }
 .lead { text-wrap: balance; font-size: clamp(1.125rem, 1.7vw, 1.4375rem); line-height: 1.35; }
 ol { list-style: none; padding: 0; }
 a { color: var(--water); text-underline-offset: .18em; }
@@ -69,8 +69,11 @@ main:focus, h3:focus { outline: none; }
 }
 .note, .key { font-size: var(--label); line-height: 1.35; }
 html:not(.js) .needs-js { display: none; }
+/* Anciennes ancres anglaises, gardées pour les liens déjà partagés. */
+section, .panel { position: relative; }
+.old { position: absolute; top: 0; scroll-margin-top: inherit; }
 
-/* Navigation */
+/* Barre de navigation */
 .skip {
   position: absolute; left: var(--pad); top: -5rem; z-index: 3;
   padding: .75rem 1rem; background: var(--ink); color: var(--paper);
@@ -90,15 +93,20 @@ html:not(.js) .needs-js { display: none; }
 .bar a:hover { text-decoration: underline; }
 .bar .brand { font-weight: 750; font-stretch: 100%; }
 
+@media (max-width: 30rem) {
+  .bar { gap: .5rem; }
+  .bar a { font-stretch: 70%; white-space: nowrap; }
+  .bar .brand { font-stretch: 80%; }
+}
+@media (max-width: 24rem) { .bar .brand { display: none; } }
 @media (max-width: 22.5rem) {
-  .bar .brand { display: none; }
   h1 { font-size: 1.75rem; }
 }
 
-/* Bars shared by the hero and the balance chart. Hollow means repaid. */
+/* Barres du graphique principal et des soldes. Vide : remboursé. */
 .owed, .grew, .back, .plus { display: block; border: 0 solid; forced-color-adjust: none; }
 .owed { background: var(--dry); }
-/* White gap: the two browns are too close to touch. */
+/* Espace blanc : les deux bruns sont trop proches pour se toucher. */
 .grew { background: var(--deep); border-color: var(--paper); border-left-width: 2px; }
 .balance .grew { border-width: 2px 0 0; }
 .key .grew { border: 0; }
@@ -108,7 +116,7 @@ html:not(.js) .needs-js { display: none; }
 .key li { display: flex; align-items: center; gap: .5rem; }
 .key i { width: 1.125rem; height: 1.125rem; flex: none; }
 
-/* Hero: the normal line is vertical on phones and horizontal on wide screens. */
+/* Haut de page : ligne normale verticale sur téléphone, horizontale sur grand écran. */
 .hero { background: var(--sky); }
 .hero > .wrap { padding-block: 1.25rem 1.25rem; }
 .hero h1 { margin-bottom: 1rem; }
@@ -120,7 +128,7 @@ html:not(.js) .needs-js { display: none; }
   background: var(--sky);
 }
 .depth > * { position: relative; }
-/* The normal line is drawn over the bars, so it is never interrupted. */
+/* La ligne normale passe devant les barres et reste continue. */
 .depth::after {
   content: ""; position: absolute; pointer-events: none;
   inset: 0 auto 0 calc(var(--pad) + var(--names) - 3px);
@@ -150,7 +158,7 @@ html:not(.js) .needs-js { display: none; }
 .guide .note { margin-bottom: .5rem; }
 .guide { padding: 1rem var(--pad) 0 calc(var(--pad) + var(--names) + .5rem); }
 
-/* Explore one area */
+/* Explorer une zone */
 .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; }
 .picker a {
   display: flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem;
@@ -162,10 +170,10 @@ html:not(.js) .needs-js { display: none; }
   background: var(--water); border-color: var(--water); color: var(--paper);
   font-weight: 650;
 }
-/* The margin keeps the selector in view when a shared link opens a panel. */
+/* La marge garde le choix des zones visible quand un lien ouvre un panneau. */
 .panel { display: none; padding-top: 1.75rem; scroll-margin-top: 17rem; }
 .js .panel.on,
-html:not(.js) .panel:target,
+html:not(.js) .panel:is(:target, :has(:target)),
 html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
 .panel h3 { font-size: 1.75rem; font-stretch: 110%; margin-bottom: .5rem; }
 .facts { margin-top: 1.25rem; }
@@ -192,7 +200,7 @@ html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-colu
   .balance span { display: block; width: 2rem; margin-inline: auto; line-height: 1.15; }
 }
 
-/* Repayment */
+/* Remboursement */
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
 .choice { border: 0; padding: 0; margin: 0 0 1.5rem; }
 .choice legend { padding: 0; margin-bottom: .5rem; }
@@ -226,7 +234,7 @@ html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-colu
 .odds + p, .caution { margin-top: 1rem; }
 .caution { font-weight: 650; }
 
-/* History: one area as a vertical timeline on phones. */
+/* Historique : une zone en frise verticale sur téléphone. */
 .d3 { --c: #6B3410; } .d2 { --c: #B5651D; } .d1 { --c: #E8C9A8; }
 .m0 { --c: #E9EDEE; }
 .w1 { --c: #ABD0D9; } .w2 { --c: #3F93A8; } .w3 { --c: #005468; }
@@ -238,13 +246,13 @@ html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-colu
 }
 .heat-note { margin-top: .75rem; }
 .key i.swatch { background: var(--c); border: 1px solid #5E7077; forced-color-adjust: none; }
-#history .key { margin-top: 1rem; }
+#historique .key { margin-top: 1rem; }
 .heat { width: 100%; font-size: .875rem; font-stretch: 80%; }
 .heat th { font-weight: 400; text-align: left; padding: 0; }
 
 @media (max-width: 61.99rem) {
   .readout, .heat .span, .heat tbody tr:not(.on), .heat tbody th, .heat thead tr > :first-child,
-  .heat colgroup, #history .key { display: none; }
+  .heat colgroup, #historique .key { display: none; }
   .heat { display: grid; grid-template-columns: 5rem 1fr; margin-top: 1rem; }
   .heat caption { grid-column: 1 / 3; text-align: left; padding-bottom: .5rem; font-size: var(--label); }
   .heat thead, .heat tbody, .heat tr, .heat th, .heat td { display: block; }
@@ -267,7 +275,7 @@ html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-colu
   }
 }
 
-/* Results table */
+/* Tableau des résultats */
 .scroll { position: relative; overflow-x: auto; }
 .results { border-collapse: collapse; width: 100%; font-stretch: 82%; margin-bottom: 1rem; }
 .results th, .results td { padding: .5rem .6rem; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
@@ -285,11 +293,17 @@ html:not(.js) .panels:not(:has(:target)) .on { display: grid; grid-template-colu
 [aria-sort="ascending"] button::after { content: " \2191"; }
 .results button:focus-visible { outline-offset: -3px; }
 
+.button {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: .4rem 1rem;
+  border: 2px solid var(--water); font-weight: 650; text-decoration: none;
+}
+.button:hover { background: var(--water); color: var(--paper); }
+
 @media (max-width: 61.99rem) {
   .results th:first-child { position: sticky; left: 0; background: var(--paper); }
 }
 
-/* Method */
+/* Méthode */
 .firm { display: grid; gap: 1.25rem; padding: 0; margin: 0 0 2rem; list-style: none; }
 .firm strong { display: block; font-size: 1.1875rem; }
 details { border-top: 1px solid var(--rule); }
@@ -338,7 +352,7 @@ footer.wrap { padding-block: 2.5rem; font-size: var(--label); }
   .picker { grid-template-columns: repeat(12, 1fr); }
   .panel { scroll-margin-top: 8.5rem; }
   .js .panel.on,
-  html:not(.js) .panel:target,
+  html:not(.js) .panel:is(:target, :has(:target)),
   html:not(.js) .panels:not(:has(:target)) .on { grid-template-columns: 5fr 7fr; gap: 4rem; padding-top: 2.5rem; }
   .balance { --h: 18rem; }
   .balance li { font-size: 1rem; font-stretch: 80%; }
@@ -368,6 +382,7 @@ footer.wrap { padding-block: 2.5rem; font-size: var(--label); }
 @media (min-width: 62rem) and (max-width: 79.99rem) {
   .wells { column-gap: .5rem; }
   .wells .name { font-stretch: 68%; }
+  .wells .said { font-stretch: 62%; }
 }
 
 @media (prefers-reduced-motion: reduce) { .track i { transition: none; } }

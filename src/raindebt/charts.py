@@ -1,4 +1,4 @@
-"""The four figures of the report. Titles are built from the computed values."""
+"""Les quatre figures du rapport. Les titres viennent des valeurs calculées."""
 
 import textwrap
 from collections.abc import Callable
@@ -16,6 +16,25 @@ from matplotlib.patches import Patch, Rectangle
 
 from raindebt import config
 from raindebt.debt import DEBT_YEARS
+from raindebt.french import (
+    MINUS,
+    NO_DATA,
+    NO_DEBT,
+    area_name,
+    areas_verb,
+    capital,
+    in_areas,
+    median_words,
+    number,
+    percent,
+    quantity,
+    repaid_text,
+    repay,
+    season,
+    still_in_debt,
+    typeset,
+    year_count,
+)
 from raindebt.stats import HORIZON_YEARS, REPORTED_YEARS, SIMULATIONS
 
 DPI = 200
@@ -27,14 +46,16 @@ DRY = "#c98a3c"
 DARK_DRY = "#7a3e0a"
 MISSING = "#bdbdbd"
 
-# Brown to blue-green through a neutral grey.
+# Du brun au bleu-vert, en passant par un gris neutre.
 INDEX_COLOURS = LinearSegmentedColormap.from_list(
     "dry_wet",
     ["#6b3a06", "#c98a3c", "#ecd9b8", "#f2f2f2", "#b5dcd5", "#3d9e90", "#014d43"],
 )
-INDEX_MARK = 1.0  # cells at or beyond this index carry a sign
+INDEX_MARK = 1.0  # à partir de cet indice, la case porte un signe
 
-SOURCE = "Source: ERA5 rainfall through Open-Meteo. Calculations: Rain Debt."
+SOURCE = typeset(
+    "Source : pluie ERA5, par Open-Meteo. Calculs : projet Dette de pluie."
+)
 STYLE = {
     "font.family": "DejaVu Sans",
     "font.size": 10,
@@ -60,100 +81,71 @@ STYLE = {
 
 @dataclass(frozen=True, slots=True)
 class Chart:
-    """A saved figure and the words that describe it."""
+    """Figure enregistrée et textes qui la décrivent."""
 
     file_name: str
     title: str
     alt: str
 
 
-def season(hydro_year: int) -> str:
-    """Name a hydrological year by its two calendar years, such as 2025/26."""
-    return f"{hydro_year - 1}/{hydro_year % 100:02d}"
-
-
-def number(value: float, digits: int = 0) -> str:
-    """Format a value with a true minus sign; missing values become words."""
-    if not np.isfinite(value):
-        return "no data"
-    text = f"{value:,.{digits}f}"
-    if float(text.replace(",", "")) == 0:
-        text = text.lstrip("-")
-    return text.replace("-", "\N{MINUS SIGN}")
-
-
-def percent(share: float) -> str:
-    """Format a share as a percentage, keeping small non-zero values visible."""
-    if not np.isfinite(share):
-        return "no data"
-    if 0 < share < 0.005:
-        return "<1%"
-    return f"{number(100 * share)}%"
-
-
-def listed(names: list[str]) -> str:
-    """Join names as in a sentence."""
-    return " and ".join([", ".join(names[:-1]), names[-1]] if names[1:] else names)
-
-
-def repaid_text(debt: float, share: float) -> str:
-    """Describe a repaid share, including the cases where there is none."""
-    if not np.isfinite(debt):
-        return "no data"
-    return "no debt" if debt == 0 else percent(share)
-
-
 def ledger_title(debt: pd.DataFrame) -> str:
-    """State how many areas are still in debt."""
+    """Dire combien de zones ont encore une dette."""
     known = debt["remaining_debt_2026_mm"].dropna()
     owing = int(known.gt(0).sum())
-    who = f"All {len(known)}" if owing == len(known) else f"{owing} of {len(known)}"
-    if owing == 0:
-        who = "None of the"
-    return f"{who} farming areas still owe rain after {season(config.RECOVERY_YEAR)}"
+    title = capital(still_in_debt(owing, len(known)))
+    return typeset(f"{title} après {season(config.RECOVERY_YEAR)}")
 
 
 def repaid_title(debt: pd.DataFrame) -> str:
-    """State the largest repaid share and name the areas where the debt grew."""
+    """Donner la plus grande part remboursée et les zones où la dette a augmenté."""
     owed = debt[debt["debt_2025_mm"].gt(0) & debt["repaid_share"].notna()]
     year = season(config.RECOVERY_YEAR)
     if owed.empty:
-        return f"No area had a rain debt to repay in {year}"
+        return typeset(f"Aucune zone n'avait de dette de pluie avant {year}")
     cleared = int(owed["repaid_share"].ge(1).sum())
     if cleared:
-        title = f"{year} cleared the rain debt in {cleared} of {len(owed)} areas"
+        subject = areas_verb(cleared, len(owed), "a", "ont")
+        title = f"En {year}, {subject} remboursé toute leur dette de pluie"
+        if cleared == 1:
+            title = title.replace("toute leur", "toute sa")
     else:
         best = percent(owed["repaid_share"].clip(lower=0).max())
-        title = f"{year} repaid at most {best} of any area's rain debt"
+        title = f"En {year}, aucune zone n'a remboursé plus de {best} de sa dette"
     grew = owed.loc[owed["repaid_share"].lt(0), "area"].tolist()
-    return f"{title}, and the debt grew in {listed(grew)}" if grew else title
+    if grew:
+        title += f" ; la dette a augmenté {in_areas(grew)}"
+    return typeset(title)
 
 
 def heatmap_title(annual: pd.DataFrame) -> str:
-    """Compare the drought years with each area's median year."""
-    years = config.DROUGHT_YEARS
-    values = annual.loc[annual["hydro_year"].isin(years), "rain_index"].dropna()
+    """Comparer les campagnes de la sécheresse à la médiane de chaque zone."""
+    seasons = config.DROUGHT_YEARS
+    values = annual.loc[annual["hydro_year"].isin(seasons), "rain_index"].dropna()
     dry = int(values.lt(0).sum())
-    return (
-        f"From {season(years[0])} to {season(years[-1])}, rain was below the area's "
-        f"median in {dry} of {len(values)} cases"
+    return typeset(
+        f"De {season(seasons[0])} à {season(seasons[-1])}, la pluie est restée sous la "
+        f"médiane de la zone dans {dry} cas sur {len(values)}"
     )
 
 
-def odds_title(repayment: pd.DataFrame, years: int = HORIZON_YEARS) -> str:
-    """State how many areas repay in at least half of the simulations."""
-    chance = repayment[f"repaid_within_{years}_years"].dropna()
-    likely = int(chance.ge(0.5).sum())
-    only = "Only " if 0 < likely < len(chance) / 2 else ""
-    who = f"{only}{likely} of {len(chance)}" if likely else "None of the"
-    verb = "repays its" if likely == 1 else "repay their"
-    return (
-        f"{who} areas {verb} debt within {years} years in at least half of simulations"
+def odds_title(repayment: pd.DataFrame, horizon: int = HORIZON_YEARS) -> str:
+    """Dire combien de zones remboursent dans au moins la moitié des simulations."""
+    chance = repayment[f"repaid_within_{horizon}_years"].dropna()
+    likely, total = int(chance.ge(0.5).sum()), len(chance)
+    if likely == 1 < total:
+        subject = f"une seule des {total} zones rembourse sa dette"
+    else:
+        subject = repay(likely, total)
+        if 1 < likely < total / 2:
+            subject = f"seules {subject}"
+    return typeset(
+        f"{capital(subject)} en {year_count(horizon)} dans au moins la "
+        "moitié des simulations"
     )
 
 
 def wrap_title(title: str, width: int) -> list[str]:
-    """Wrap a title into lines of similar length, so no word is left alone."""
+    """Couper un titre en lignes de longueur proche, sans mot isolé."""
     count = len(textwrap.wrap(title, width))
     options = (textwrap.wrap(title, size) for size in range(width // 2, width + 1))
     return next(lines for lines in options if len(lines) <= count)
@@ -166,9 +158,9 @@ def new_figure(
     subtitle: str,
     margins: tuple[float, float, float, float],
 ) -> Figure:
-    """Create a figure with its title, subtitle and source line.
+    """Créer une figure avec son titre, son sous-titre et sa source.
 
-    Margins are in inches: left, right, below the subtitle, and bottom.
+    Les marges sont en pouces : gauche, droite, sous le sous-titre et bas.
     """
     figure = Figure(figsize=(width, height))
     edge = 0.25 / width
@@ -183,7 +175,12 @@ def new_figure(
         va="top",
     )
     figure.text(
-        edge, 1 - subtitle_top / height, subtitle, fontsize=10, color=MUTED, va="top"
+        edge,
+        1 - subtitle_top / height,
+        typeset(subtitle),
+        fontsize=10,
+        color=MUTED,
+        va="top",
     )
     figure.text(edge, 0.12 / height, SOURCE, fontsize=8.5, color=MUTED, va="bottom")
     left, right, below, bottom = margins
@@ -197,7 +194,7 @@ def new_figure(
 
 
 def align_outer_labels(axis: Axes) -> None:
-    """Keep the first and last x labels inside their panel."""
+    """Garder la première et la dernière étiquette dans leur cadre."""
     labels = axis.xaxis.get_ticklabels()
     if labels:
         labels[0].set_horizontalalignment("left")
@@ -205,51 +202,53 @@ def align_outer_labels(axis: Axes) -> None:
 
 
 def sign_colour(red: float, green: float, blue: float) -> str:
-    """Return the text colour that reads best on a cell."""
+    """Choisir la couleur de texte la plus lisible sur une case."""
     return "white" if 0.299 * red + 0.587 * green + 0.114 * blue < 0.5 else TEXT
 
 
 def ledger_note(debt: float, remaining: float) -> str:
-    """Describe the change of one area's debt during the wet year."""
+    """Décrire l'évolution de la dette d'une zone pendant la dernière campagne."""
     if not (np.isfinite(debt) and np.isfinite(remaining)):
-        return "no data"
+        return NO_DATA
     if debt == 0 and remaining == 0:
-        return "no debt"
-    return f"owed {number(debt)} mm, now {number(remaining)} mm"
+        return NO_DEBT
+    return typeset(f"avant : {quantity(debt)}, reste : {quantity(remaining)}")
 
 
 def draw_ledger(tables: dict[str, pd.DataFrame], title: str) -> Figure:
-    """Draw the balance of each area as small panels on one scale."""
+    """Dessiner le solde de chaque zone, à la même échelle."""
     debt = tables["debt"].sort_values("remaining_debt_2026_mm", ascending=False)
-    years = list(DEBT_YEARS)
+    seasons = list(DEBT_YEARS)
     balance = tables["annual"].pivot(
         index="area", columns="hydro_year", values="balance_mm"
-    )[years]
+    )[seasons]
     figure = new_figure(
         11,
         8.5,
         title,
-        f"Rain balance in mm since September {DEBT_YEARS[0] - 1}, at the end of each "
-        f"hydrological year ({season(years[0])} to {season(years[-1])}). "
-        "Below 0 = debt. Largest debt first.",
+        f"Solde cumulé en mm à la fin de chaque campagne, de {season(seasons[0])} à "
+        f"{season(seasons[-1])}. Sous 0, la zone a une dette. La "
+        "plus forte dette est en premier.",
         (0.95, 0.25, 0.85, 0.65),
     )
     axes = figure.subplots(3, 4, sharex=True, sharey=True)
     figure.subplots_adjust(hspace=0.36, wspace=0.12)
-    colours = [DRY] * (len(years) - 1) + [DARK_DRY]
+    colours = [DRY] * (len(seasons) - 1) + [DARK_DRY]
     for axis, row in zip(axes.flat, debt.itertuples(), strict=True):
         values = balance.loc[row.area].to_numpy()
-        axis.bar(range(len(years)), values, width=0.72, color=colours)
+        axis.bar(range(len(seasons)), values, width=0.72, color=colours)
         axis.axhline(0, color=TEXT, linewidth=1)
         axis.grid(axis="y")
-        axis.set_title(row.area, loc="left", fontsize=11, fontweight="bold", pad=17)
+        axis.set_title(
+            area_name(row.area), loc="left", fontsize=11, fontweight="bold", pad=17
+        )
         note = ledger_note(row.debt_2025_mm, row.remaining_debt_2026_mm)
         axis.text(0, 1.03, note, transform=axis.transAxes, fontsize=9, color=TEXT)
         for position in np.flatnonzero(~np.isfinite(values)):
             axis.text(position, 0, "?", ha="center", va="top", color=MUTED)
         axis.yaxis.set_major_formatter(lambda value, _: number(value))
-        shown = [0, len(years) - 1]
-        axis.set_xticks(shown, [season(years[position]) for position in shown])
+        shown = [0, len(seasons) - 1]
+        axis.set_xticks(shown, [season(seasons[position]) for position in shown])
         align_outer_labels(axis)
     lowest = np.nanmin(balance.to_numpy(), initial=0)
     highest = np.nanmax(balance.to_numpy(), initial=0)
@@ -257,8 +256,8 @@ def draw_ledger(tables: dict[str, pd.DataFrame], title: str) -> Figure:
     axes.flat[0].set_ylim(lowest - margin, highest + margin)
     figure.legend(
         handles=[
-            Patch(color=DRY, label=f"{season(years[0])} to {season(years[-2])}"),
-            Patch(color=DARK_DRY, label=f"{season(years[-1])}, the wet season"),
+            Patch(color=DRY, label=f"{season(seasons[0])} à {season(seasons[-2])}"),
+            Patch(color=DARK_DRY, label=f"dernière campagne, {season(seasons[-1])}"),
         ],
         loc="upper right",
         bbox_to_anchor=(1 - 0.2 / 11, 1 - 0.8 / 8.5),
@@ -270,7 +269,7 @@ def draw_ledger(tables: dict[str, pd.DataFrame], title: str) -> Figure:
 
 
 def draw_repaid(tables: dict[str, pd.DataFrame], title: str) -> Figure:
-    """Draw the debt of each area split into the repaid and the remaining part."""
+    """Dessiner la dette de chaque zone : part remboursée et reste."""
     debt = tables["debt"].sort_values("repaid_share", na_position="first")
     owed = debt["debt_2025_mm"].fillna(0).to_numpy()
     anomaly = debt["anomaly_2026_mm"].fillna(0).to_numpy()
@@ -282,15 +281,17 @@ def draw_repaid(tables: dict[str, pd.DataFrame], title: str) -> Figure:
         10,
         6.4,
         title,
-        f"Rain debt in mm built up from {season(config.DROUGHT_YEARS[0])} to "
-        f"{season(config.DROUGHT_YEARS[-1])}, and the part repaid by "
-        f"{season(config.RECOVERY_YEAR)}. Label: share repaid.",
+        f"Dette de pluie en mm, accumulée de {season(config.DROUGHT_YEARS[0])} à "
+        f"{season(config.DROUGHT_YEARS[-1])}. Le pourcentage est la part remboursée en "
+        f"{season(config.RECOVERY_YEAR)}.",
         (1.15, 0.45, 0.5, 0.95),
     )
     axis = figure.subplots()
     style = {"height": 0.58, "edgecolor": "white", "linewidth": 1.2}
-    axis.barh(rows, repaid, color=WET, label="Repaid", **style)
-    axis.barh(rows, owed - repaid, left=repaid, color=DRY, label="Still owed", **style)
+    axis.barh(rows, repaid, color=WET, label="Remboursé", **style)
+    axis.barh(
+        rows, owed - repaid, left=repaid, color=DRY, label="Reste à rembourser", **style
+    )
     if added.any():
         axis.barh(
             rows,
@@ -298,7 +299,7 @@ def draw_repaid(tables: dict[str, pd.DataFrame], title: str) -> Figure:
             left=owed,
             color=DARK_DRY,
             hatch="////",
-            label=f"Added in {season(config.RECOVERY_YEAR)}",
+            label=f"Dette ajoutée en {season(config.RECOVERY_YEAR)}",
             **style,
         )
     ends = owed + added
@@ -313,9 +314,9 @@ def draw_repaid(tables: dict[str, pd.DataFrame], title: str) -> Figure:
             va="center",
             fontweight="bold",
         )
-    axis.set_yticks(rows, debt["area"])
+    axis.set_yticks(rows, debt["area"].map(area_name))
     axis.set_xlim(0, limit)
-    axis.set_xlabel("Rain debt (mm)")
+    axis.set_xlabel("Dette de pluie (mm)")
     axis.xaxis.set_major_formatter(lambda value, _: number(value))
     axis.grid(axis="x")
     axis.legend(
@@ -329,20 +330,20 @@ def draw_repaid(tables: dict[str, pd.DataFrame], title: str) -> Figure:
 
 
 def draw_heatmap(tables: dict[str, pd.DataFrame], title: str) -> Figure:
-    """Draw the drought index of every area and year, with signs on extreme cells."""
+    """Dessiner l'indice de sécheresse, avec un signe sur les cases marquées."""
     index = (
         tables["annual"]
         .pivot(index="area", columns="hydro_year", values="rain_index")
         .reindex([area.name for area in config.AREAS])
     )
-    values, years = index.to_numpy(), index.columns.to_numpy()
+    values, seasons = index.to_numpy(), index.columns.to_numpy()
     figure = new_figure(
         13,
         5.7,
         title,
-        "Standardised annual rainfall index by hydrological year, "
-        f"{season(years[0])} to {season(years[-1])}. 0 = the area's median year. "
-        "A case is one area in one year.",
+        f"Indice de sécheresse par campagne, de {season(seasons[0])} à "
+        f"{season(seasons[-1])}. 0 : campagne médiane de la zone. Un cas : une zone "
+        "pendant une campagne.",
         (1.15, 0.3, 0.45, 1.55),
     )
     axis = figure.subplots()
@@ -373,7 +374,7 @@ def draw_heatmap(tables: dict[str, pd.DataFrame], title: str) -> Figure:
                 color=sign_colour(*fills[row, column, :3]),
                 fontweight="bold",
             )
-    start = np.searchsorted(years, config.DROUGHT_YEARS[0])
+    start = np.searchsorted(seasons, config.DROUGHT_YEARS[0])
     span = len(config.DROUGHT_YEARS)
     axis.add_patch(
         Rectangle(
@@ -389,19 +390,19 @@ def draw_heatmap(tables: dict[str, pd.DataFrame], title: str) -> Figure:
     axis.text(
         start + span / 2,
         -0.2,
-        "Declared drought",
+        "Sécheresse déclarée",
         ha="center",
         va="bottom",
         fontsize=9.5,
     )
     axis.invert_yaxis()
-    axis.set_yticks(np.arange(len(index)) + 0.5, index.index)
-    ticks = np.flatnonzero((years % 5 == 0) | (years == years[-1]))
-    axis.set_xticks(ticks + 0.5, [season(year) for year in years[ticks]])
+    axis.set_yticks(np.arange(len(index)) + 0.5, index.index.map(area_name))
+    ticks = np.flatnonzero((seasons % 5 == 0) | (seasons == seasons[-1]))
+    axis.set_xticks(ticks + 0.5, [season(year) for year in seasons[ticks]])
     if ticks[-1] - ticks[-2] < 3:
         axis.set_xticks(
             np.delete(ticks, -2) + 0.5,
-            [season(year) for year in years[np.delete(ticks, -2)]],
+            [season(year) for year in seasons[np.delete(ticks, -2)]],
         )
     width, height = figure.get_size_inches()
     bar_axis = figure.add_axes(
@@ -411,14 +412,14 @@ def draw_heatmap(tables: dict[str, pd.DataFrame], title: str) -> Figure:
     bar.outline.set_visible(False)
     bar.set_ticks(
         [-2, -1, 0, 1, 2],
-        labels=["\N{MINUS SIGN}2 dry", "\N{MINUS SIGN}1", "0", "1", "2 wet"],
+        labels=[f"{MINUS}2 sec", f"{MINUS}1", "0", "1", "2 arrosé"],
     )
     figure.text(
         5.2 / width,
         0.85 / height,
-        f"\N{MINUS SIGN} dry year (index {number(-INDEX_MARK)} or less)     "
-        f"+ wet year (index {number(INDEX_MARK)} or more)"
-        + ("     ? no data" if np.isnan(values).any() else ""),
+        f"{MINUS} campagne sèche (indice {number(-INDEX_MARK)} ou moins)     "
+        f"+ campagne arrosée (indice {number(INDEX_MARK)} ou plus)"
+        + (f"     ? {NO_DATA}" if np.isnan(values).any() else ""),
         va="center",
         fontsize=9.5,
     )
@@ -426,7 +427,7 @@ def draw_heatmap(tables: dict[str, pd.DataFrame], title: str) -> Figure:
 
 
 def draw_odds(tables: dict[str, pd.DataFrame], title: str) -> Figure:
-    """Draw the repayment probability of each area, one panel per time limit."""
+    """Dessiner les chances de remboursement, un cadre par durée."""
     columns = {limit: f"repaid_within_{limit}_years" for limit in REPORTED_YEARS}
     table = tables["repayment"].sort_values(
         [columns[HORIZON_YEARS], columns[REPORTED_YEARS[0]]], na_position="first"
@@ -436,8 +437,9 @@ def draw_odds(tables: dict[str, pd.DataFrame], title: str) -> Figure:
         12,
         6.4,
         title,
-        f"Share of {SIMULATIONS:,} simulations in which the balance returns to 0, "
-        f"counted from {season(config.RECOVERY_YEAR)}. Scenarios, not forecasts.",
+        f"Part des {number(SIMULATIONS)} simulations où le solde revient à 0, à partir "
+        f"de la fin de {season(config.RECOVERY_YEAR)}. Ce sont des scénarios, pas des "
+        "prévisions.",
         (1.15, 1.75, 0.6, 0.95),
     )
     axes = figure.subplots(1, len(columns), sharey=True, sharex=True)
@@ -448,11 +450,11 @@ def draw_odds(tables: dict[str, pd.DataFrame], title: str) -> Figure:
         axis.axvline(50, color=MUTED, linewidth=1.3, linestyle=(0, (5, 3)))
         for row, share in zip(rows, shares, strict=True):
             length = 100 * np.nan_to_num(share)
-            inside = length > 80  # no room left beside the bar
+            inside = length > 80  # plus de place à côté de la barre
             axis.text(
                 length - 2 if inside else length + 2,
                 row,
-                percent(share),
+                percent(share, short=True),
                 ha="right" if inside else "left",
                 va="center",
                 fontsize=9.5,
@@ -463,19 +465,18 @@ def draw_odds(tables: dict[str, pd.DataFrame], title: str) -> Figure:
                     "pad": 0.8,
                 },
             )
-        axis.set_title(
-            f"Within {limit} years", loc="left", fontsize=11, fontweight="bold"
-        )
+        heading = f"En {year_count(limit)}"
+        axis.set_title(heading, loc="left", fontsize=11, fontweight="bold")
         axis.grid(axis="x")
         axis.set_xlim(0, 100)
-        axis.set_xticks([0, 50, 100], ["0%", "50%", "100%"])
+        axis.set_xticks([0, 50, 100], [percent(0), percent(0.5), percent(1)])
         align_outer_labels(axis)
-    axes[0].set_yticks(rows, table["area"])
+    axes[0].set_yticks(rows, table["area"].map(area_name))
     last = axes[-1]
     last.text(
         1.1,
         1.0,
-        "Half of simulations\nrepaid after",
+        "Durée médiane de\nremboursement",
         transform=last.transAxes,
         fontsize=9.5,
         fontweight="bold",
@@ -491,7 +492,7 @@ def draw_odds(tables: dict[str, pd.DataFrame], title: str) -> Figure:
                 color=MUTED,
                 linewidth=1.3,
                 linestyle=(0, (5, 3)),
-                label="50%: half of simulations",
+                label=typeset(f"{percent(0.5)} : la moitié des simulations"),
             )
         ],
         loc="lower left",
@@ -502,65 +503,57 @@ def draw_odds(tables: dict[str, pd.DataFrame], title: str) -> Figure:
     return figure
 
 
-def median_words(median: str) -> str:
-    """Turn the saved median into words, such as 'more than 30 years'."""
-    if pd.isna(median):
-        return "no data"
-    if median == "0":
-        return "no debt"
-    return f"{median} year" if median == "1" else f"{median} years"
-
-
 def ledger_alt(tables: dict[str, pd.DataFrame]) -> str:
-    """Describe the ledger in words."""
+    """Décrire le graphique des soldes."""
     debt = tables["debt"].dropna(subset=["remaining_debt_2026_mm"])
     top = debt.loc[debt["remaining_debt_2026_mm"].idxmax()]
     low = debt.loc[debt["remaining_debt_2026_mm"].idxmin()]
-    return (
-        "Twelve small bar charts of the rain balance of each area. The debt still "
-        f"owed ranges from {number(low['remaining_debt_2026_mm'])} mm in {low['area']} "
-        f"to {number(top['remaining_debt_2026_mm'])} mm in {top['area']}."
+    return typeset(
+        f"{len(tables['debt'])} petits graphiques en barres montrent le solde cumulé "
+        "de chaque zone. Le reste à rembourser va de "
+        f"{quantity(low['remaining_debt_2026_mm'])} {in_areas([low['area']])} à "
+        f"{quantity(top['remaining_debt_2026_mm'])} {in_areas([top['area']])}."
     )
 
 
 def repaid_alt(tables: dict[str, pd.DataFrame]) -> str:
-    """Describe the repaid shares in words."""
+    """Décrire les parts remboursées."""
     ranked = tables["debt"].sort_values("repaid_share", ascending=False)
     shares = ", ".join(
-        f"{row.area} {repaid_text(row.debt_2025_mm, row.repaid_share)}"
+        f"{area_name(row.area)} {repaid_text(row.debt_2025_mm, row.repaid_share)}"
         for row in ranked.itertuples()
     )
-    return f"Horizontal bars of the debt and the share repaid by area: {shares}."
+    return typeset(f"Barres de la dette et de la part remboursée par zone : {shares}.")
 
 
 def heatmap_alt(tables: dict[str, pd.DataFrame]) -> str:
-    """Describe the wet and dry years since the start of the drought."""
+    """Décrire les campagnes sèches et arrosées depuis le début de la sécheresse."""
     annual = tables["annual"]
     recent = annual[annual["hydro_year"].isin(DEBT_YEARS)]
     mean = recent.groupby("hydro_year")["rain_index"].mean()
-    return (
-        "Grid of coloured cells, one row per area and one column per year, brown for "
-        f"dry and blue-green for wet. Since {season(DEBT_YEARS[0])}, the driest year "
-        f"on average was {season(mean.idxmin())} and the "
-        f"wettest {season(mean.idxmax())}."
+    return typeset(
+        "Grille de cases colorées, avec une ligne par zone et une colonne par "
+        "campagne : brun pour sec, bleu-vert pour arrosé. Depuis "
+        f"{season(DEBT_YEARS[0])}, la campagne la plus sèche en moyenne est "
+        f"{season(mean.idxmin())} et la plus arrosée est {season(mean.idxmax())}."
     )
 
 
 def odds_alt(tables: dict[str, pd.DataFrame]) -> str:
-    """Describe the repayment probabilities in words."""
+    """Décrire les chances de remboursement."""
     column = f"repaid_within_{HORIZON_YEARS}_years"
     ranked = tables["repayment"].sort_values(column, ascending=False)
     shares = ", ".join(
-        f"{r['area']} {percent(r[column])}" for _, r in ranked.iterrows()
+        f"{area_name(r['area'])} {percent(r[column])}" for _, r in ranked.iterrows()
     )
-    return (
-        f"Four panels of horizontal bars, one per time limit. Share of simulations "
-        f"repaid within {HORIZON_YEARS} years: {shares}."
+    return typeset(
+        "Quatre graphiques en barres, un par durée. Part des simulations où la dette "
+        f"est remboursée en {year_count(HORIZON_YEARS)} : {shares}."
     )
 
 
 def save_charts(tables: dict[str, pd.DataFrame], folder: Path) -> list[Chart]:
-    """Draw and save the four figures."""
+    """Dessiner et enregistrer les quatre figures."""
     folder.mkdir(parents=True, exist_ok=True)
     Draw = Callable[[dict[str, pd.DataFrame], str], Figure]
     Describe = Callable[[dict[str, pd.DataFrame]], str]

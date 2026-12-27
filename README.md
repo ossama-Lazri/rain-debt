@@ -1,68 +1,84 @@
-# Rain Debt
+# Dette de pluie
 
 [![CI](https://github.com/ossama-Lazri/rain-debt/actions/workflows/ci.yml/badge.svg)](https://github.com/ossama-Lazri/rain-debt/actions/workflows/ci.yml)
 
-Morocco [declared its seven-year drought over in January 2026](https://cyprus-mail.com/2026/01/12/morocco-declares-end-of-seven-year-drought-after-winter-rains).
-How much rainfall deficit built up in 12 farming areas since September 2018, how much
-did 2025/26 repay, and how long could full repayment take?
+Le Maroc a annoncé en janvier 2026 [la fin de sept ans de
+sécheresse](https://cyprus-mail.com/2026/01/12/morocco-declares-end-of-seven-year-drought-after-winter-rains).
+Quel déficit de pluie s’est accumulé dans 12 zones agricoles depuis septembre 2018 ?
+Quelle part la campagne 2025/26 a-t-elle remboursée ? Combien de temps faudrait-il pour
+tout rembourser ?
 
-## Answer
+La dette de pluie, c’est la pluie qui a manqué depuis septembre 2018 par rapport à la
+normale. Une campagne agricole va du 1er septembre au 31 août. La pluie normale est la
+moyenne de 1990/91 à 2019/20.
 
-From September 2018 to August 2025, a rainfall deficit built up in all 12 areas, from
-105 mm in Tafilalet to 1,114 mm in Loukkos. The 2025/26 season was wetter than normal in
-11 of 12 areas and repaid a median of 26% of the debt, but all 12 areas still owe rain.
-If future years resemble the past, 10 of 12 areas have still not repaid after 30 years
-in more than half of the simulations, which are scenarios and not forecasts.
+## Réponse
 
-**[See the full results on the web page](https://ossama-lazri.github.io/rain-debt/)**
+De septembre 2018 à août 2025, un déficit de pluie s’est accumulé dans les 12 zones : de
+105 mm dans la zone Tafilalet à 1 114 mm dans la zone Loukkos. En 2025/26, la pluie a
+dépassé la normale dans 11 des 12 zones. Cette campagne a remboursé 26 % de la dette en
+médiane, mais les 12 zones ont encore une dette de pluie. Si l’avenir ressemble au
+passé, 10 des 12 zones n’ont toujours pas remboursé leur dette après 30 ans dans plus de
+la moitié des simulations. Ce sont des scénarios, pas des prévisions.
 
-![Rain balance of the 12 areas since September 2018. All 12 are still in debt.](docs/figures/debt_ledger.png)
+La médiane partage les zones en deux : la moitié est au-dessus, l’autre moitié en
+dessous.
 
-## Key results
+**[Voir tous les résultats sur la page web](https://ossama-lazri.github.io/rain-debt/)**
 
-| Area | Normal rain (mm a year) | Debt before 2025/26 (mm) | Months of normal rain | 2025/26 vs normal (mm) | Repaid | Still owed (mm) | Repaid within 30 years |
+![Solde cumulé des 12 zones depuis septembre 2018. Toutes ont encore une dette de pluie.](docs/figures/debt_ledger.png)
+
+## Résultats par zone
+
+| Zone | Pluie normale (mm par campagne) | Dette avant 2025/26 (mm) | Mois de pluie normale | Écart à la normale en 2025/26 (mm) | Part remboursée | Reste à rembourser (mm) | Dette remboursée en 30 ans |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Loukkos | 751 | 1,114 | 17.8 | 330 | 30% | 785 | 37% |
-| Gharb | 455 | 506 | 13.3 | 201 | 40% | 305 | 52% |
-| Zaer | 451 | 566 | 15.1 | 132 | 23% | 434 | 44% |
-| Saiss | 480 | 512 | 12.8 | 140 | 27% | 372 | 48% |
-| Chaouia | 319 | 509 | 19.2 | 126 | 25% | 383 | 44% |
-| Doukkala | 258 | 581 | 27.1 | 166 | 29% | 415 | 28% |
-| Abda | 252 | 663 | 31.5 | 146 | 22% | 517 | 26% |
-| Tadla | 537 | 741 | 16.6 | 257 | 35% | 484 | 36% |
-| Haouz | 270 | 425 | 18.9 | 167 | 39% | 258 | 46% |
-| Souss | 254 | 650 | 30.8 | 65 | 10% | 585 | 20% |
-| Moulouya | 348 | 711 | 24.5 | −46 | −6% | 757 | <1% |
-| Tafilalet | 116 | 105 | 10.9 | 24 | 23% | 81 | 71% |
+| Loukkos | 751 | 1 114 | 17,8 | 330 | 30 % | 785 | 37 % |
+| Gharb | 455 | 506 | 13,3 | 201 | 40 % | 305 | 52 % |
+| Zaër | 451 | 566 | 15,1 | 132 | 23 % | 434 | 44 % |
+| Saïss | 480 | 512 | 12,8 | 140 | 27 % | 372 | 48 % |
+| Chaouia | 319 | 509 | 19,2 | 126 | 25 % | 383 | 44 % |
+| Doukkala | 258 | 581 | 27,1 | 166 | 29 % | 415 | 28 % |
+| Abda | 252 | 663 | 31,5 | 146 | 22 % | 517 | 26 % |
+| Tadla | 537 | 741 | 16,6 | 257 | 35 % | 484 | 36 % |
+| Haouz | 270 | 425 | 18,9 | 167 | 39 % | 258 | 46 % |
+| Souss | 254 | 650 | 30,8 | 65 | 10 % | 585 | 20 % |
+| Moulouya | 348 | 711 | 24,5 | −46 | −6 % | 757 | moins de 1 % |
+| Tafilalet | 116 | 105 | 10,9 | 24 | 23 % | 81 | 71 % |
 
-Normal is the mean annual rain of 1990/91 to 2019/20. A negative share means that the
-debt grew. The last column is the share of simulations that repay within 30 years.
+Une part remboursée négative signifie que la dette a augmenté. La dernière colonne donne
+la part des simulations où la dette est remboursée en 30 ans.
 
-The number of areas that repay within 30 years in at least half of the simulations
-depends on the assumptions: 2 of 12 in the main scenario, 3 when only the most recent
-20 years are drawn, and 0 with a 1982 to 2011 baseline. All 12 areas are still in debt
-in every case, and also when the balance starts in any hydrological year from 2015 to
-2020. The amount does depend on the start: the 2026 balance of Loukkos varies most, from
-−1,121 to −598 mm ([details](docs/METHOD.md#8-robustness)).
+Le nombre de zones qui remboursent leur dette en 30 ans dans au moins la moitié des
+simulations dépend des hypothèses. Il est de 2 dans le scénario principal, de 3 avec un
+tirage limité aux 20 dernières campagnes et de 0 avec 1981/82 à 2010/11 comme période de
+référence. Dans les trois cas, les 12 zones ont encore une dette.
 
-## How it works
+C’est aussi le cas si le calcul commence à une autre campagne, de 2014/15 à 2019/20. Le
+montant dépend toutefois du début choisi. C’est dans la zone Loukkos que le solde varie
+le plus : de −1 121 à −598 mm ([détails](docs/METHODE.md#8-robustesse)).
 
-| Command | What it does |
+Les mêmes résultats sont disponibles [dans un fichier
+CSV](docs/resultats-dette-de-pluie.csv) qui s’ouvre dans un tableur réglé en français.
+
+## Fonctionnement
+
+| Commande | Rôle |
 | --- | --- |
-| `fetch` | Downloads daily rain (ERA5) and temperature (NASA POWER) for one point per area |
-| `clean` | Checks the data and builds daily and monthly tables |
-| `analyse` | Computes the rain debt, drought indices, trends and repayment scenarios |
-| `report` | Draws the figures and builds the web page |
-| `all` | Runs `clean`, `analyse` and `report` |
+| `fetch` | Télécharger la pluie (ERA5) et la température (NASA POWER) de chaque jour, pour un point par zone |
+| `clean` | Contrôler les données et créer les tables quotidiennes et mensuelles |
+| `analyse` | Calculer la dette de pluie, les indices de sécheresse, les tendances et les scénarios de remboursement |
+| `report` | Créer les figures, la page web et le fichier CSV |
+| `all` | Lancer `clean`, `analyse` et `report` à la suite |
 
-Rain debt is the running total of annual rain minus normal rain since September 2018,
-when that total is negative. Formulas, assumptions and references are in
-[docs/METHOD.md](docs/METHOD.md). Every column is described in
-[docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
+Le solde cumulé additionne, depuis septembre 2018, l’écart entre la pluie de chaque
+campagne et la pluie normale. S’il est négatif, c’est une dette de pluie. Les formules,
+les hypothèses et les références sont dans [docs/METHODE.md](docs/METHODE.md). Chaque
+colonne est décrite dans
+[docs/DICTIONNAIRE_DES_DONNEES.md](docs/DICTIONNAIRE_DES_DONNEES.md).
 
-## Run it
+## Installation
 
-Requires Python 3.12 or later.
+Python 3.12 ou une version plus récente est nécessaire.
 
 ```bash
 git clone https://github.com/ossama-Lazri/rain-debt.git
@@ -71,61 +87,71 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
 
-python -m raindebt fetch   # about 4 minutes, needs internet
+python -m raindebt fetch   # environ 4 minutes, avec internet
 python -m raindebt all
 pytest
 ```
 
-The processed tables are in the repository, so `analyse`, `report` and `pytest` also work
-without `fetch`.
+Les tables traitées sont dans le dépôt. Les commandes `analyse`, `report` et `pytest`
+fonctionnent donc aussi sans `fetch`.
 
-## Project structure
+## Organisation du projet
 
 ```text
 src/raindebt/
-  config.py      paths, dates, baseline and areas
-  fetch.py       downloads
-  clean.py       checks, cleaning and monthly totals
-  climate.py     rain array and evapotranspiration
-  debt.py        rain debt and drought indices
-  stats.py       trends, repayment scenarios and robustness
+  config.py      chemins, dates, période de référence et zones
+  french.py      nombres, noms, pluriels et traductions
+  fetch.py       téléchargements
+  clean.py       contrôles, nettoyage et totaux mensuels
+  climate.py     tableaux de pluie et évapotranspiration
+  debt.py        dette de pluie et indices de sécheresse
+  stats.py       tendances, scénarios de remboursement et robustesse
   charts.py      figures
-  report.py      page text and assembly
-  page.py        page charts and tables
-  web/           page template, style and script
-tests/           tests on synthetic data, and checks of this documentation
-data/processed/  result tables
-docs/            web page, font, figures, method and data dictionary
+  report.py      textes de la page, assemblage et fichier CSV
+  page.py        graphiques et tableaux de la page
+  web/           modèle, style et script de la page
+tests/           tests sur des données fictives et contrôles de la documentation
+data/processed/  tables de résultats
+docs/            page web, CSV, police, figures, méthode et dictionnaire
 ```
 
-## Limits
+## Limites
 
-- ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have not been
-  checked against Moroccan station records.
-- NASA POWER rainfall was rejected because of false storms in 2020 to 2025
-  ([details](docs/METHOD.md#1-rainfall-source)).
-- One point represents each area.
-- Mountain snow is poorly captured.
-- Rain debt does not measure dams, rivers or groundwater.
-- Simulations are not forecasts. They assume independent years and a future that
-  resembles the past.
+- ERA5 et NASA POWER donnent des estimations sur une grille, pas des mesures de
+  pluviomètres. Les résultats n’ont pas été comparés aux relevés des stations du Maroc.
+- La pluie de NASA POWER a été écartée, car elle contient, de 2019/20 à 2024/25, de
+  fortes pluies qu’ERA5 ne confirme pas
+  ([détails](docs/METHODE.md#1-source-de-la-pluie)).
+- Un seul point représente chaque zone.
+- La neige de montagne est mal représentée.
+- La dette de pluie ne dit rien du niveau des barrages, des rivières ou des nappes
+  souterraines.
+- Les simulations ne sont pas des prévisions. Elles supposent que les campagnes sont
+  indépendantes et que le passé représente l’avenir.
 
-## Data credit
+## Données et crédits
 
-**Rainfall:** [Weather data by Open-Meteo.com](https://open-meteo.com/), under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source is the ERA5
-reanalysis (Hersbach et al., 2020, <https://doi.org/10.1002/qj.3803>). Daily values were
-summed and analysed by this project.
+**Pluie :** [données météo par Open-Meteo.com](https://open-meteo.com/), sous licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). La source est la réanalyse
+ERA5 (Hersbach et al., 2020, <https://doi.org/10.1002/qj.3803>), qui combine un modèle
+météo et des observations. Ce projet a additionné et analysé les valeurs quotidiennes.
 
-**Temperature:** The data was obtained from the National Aeronautics and Space
-Administration (NASA) Langley Research Center (LaRC) Prediction of Worldwide Energy
-Resource (POWER) Project funded through the NASA Earth Science/Applied Science Program.
-[POWER](https://power.larc.nasa.gov/) Daily API v2.10.6.
+**Température :** Les données de température proviennent du projet POWER (Prediction of
+Worldwide Energy Resource) du centre de recherche Langley (LaRC) de la NASA, l’agence
+spatiale des États-Unis. Ce projet est financé par le programme de sciences de la Terre
+et de sciences appliquées de la NASA. [NASA POWER](https://power.larc.nasa.gov/), Daily
+API v2.10.6.
 
-Both sources were downloaded on 26 December 2026.
+Les deux sources ont été téléchargées le 26 décembre 2026.
 
-## Licence
+## Licences
 
-The code is under the [MIT licence](LICENSE). The Archivo typeface is under the
-[SIL Open Font License 1.1](docs/fonts/OFL.txt). The weather data keeps the terms of its
-providers.
+Le code est sous [licence MIT](LICENSE) : vous pouvez l’utiliser, le modifier et le
+partager, à condition de conserver la mention du droit d’auteur et le texte de la
+licence.
+
+La police Archivo est sous [licence SIL Open Font License 1.1](docs/fonts/OFL.txt) :
+vous pouvez l’utiliser et la partager librement, mais pas la vendre seule.
+
+Les textes officiels de ces licences sont en anglais. Les données météo gardent les
+conditions de leurs fournisseurs.

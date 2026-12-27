@@ -1,4 +1,4 @@
-"""Tests for trends and repayment scenarios."""
+"""Tests des tendances et des scénarios de remboursement."""
 
 import numpy as np
 import pytest
@@ -11,7 +11,7 @@ def test_mann_kendall_on_a_rising_series() -> None:
     result = stats.mann_kendall(np.arange(5.0)[np.newaxis])
     assert result.s.item() == 10
     assert result.slope.item() == 1
-    # Variance 5 * 4 * 15 / 18, so z = 9 / 4.0825 = 2.2045.
+    # Variance 5 * 4 * 15 / 18, donc z = 9 / 4.0825 = 2.2045.
     assert result.p_value.item() == pytest.approx(0.0275, abs=1e-4)
 
 
@@ -51,7 +51,7 @@ def test_same_seed_gives_same_results() -> None:
 
 
 def test_repayment_years_by_hand() -> None:
-    # Constant anomalies: no debt, exactly 3 years, never.
+    # Écarts constants : pas de dette, 3 ans exactement, jamais.
     balance = np.array([0.0, -30.0, -30.0])
     anomalies = np.array([[-5.0, -5.0], [10.0, 10.0], [-1.0, -1.0]])
     years = stats.simulate_repayment(balance, anomalies, simulations=4)
@@ -82,5 +82,5 @@ def test_scenarios_use_the_intended_years() -> None:
 def test_missing_values_stop_the_statistics() -> None:
     values = np.ones((12, 45))
     values[0, 0] = np.nan
-    with pytest.raises(AnalysisError, match="rain: 1 missing"):
-        stats.require_complete("rain", values)
+    with pytest.raises(AnalysisError, match="pluie : 1 campagne sans"):
+        stats.require_complete("pluie", values)

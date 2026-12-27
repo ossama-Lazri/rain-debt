@@ -1,27 +1,40 @@
-"""Build the figures and the web page from the processed tables."""
+"""Construire les figures, la page web et le CSV à partir des tables traitées."""
 
-from html import escape
 from pathlib import Path
 from string import Template
 
 import pandas as pd
 
 from raindebt import config, page
-from raindebt.charts import (
-    Chart,
-    listed,
+from raindebt.charts import Chart, save_charts
+from raindebt.clean import MIN_SUPPORT_SHARE, STORM_MM
+from raindebt.french import (
+    PERIODS,
+    area_name,
+    areas,
+    areas_verb,
+    capital,
+    in_areas,
+    median_words,
     number,
     percent,
-    save_charts,
+    plural,
+    quantity,
+    repay,
+    say,
     season,
+    still_in_debt,
+    typeset,
+    year_count,
 )
-from raindebt.clean import MIN_SUPPORT_SHARE, STORM_MM
+from raindebt.page import text
 from raindebt.stats import (
     EARLY,
     HORIZON_YEARS,
     MAIN,
     NO_TREND_EVIDENCE,
     RECENT,
+    REPORTED_YEARS,
     SIGNIFICANCE,
     SIMULATIONS,
 )
@@ -36,54 +49,59 @@ TABLES = (
     "rain_source_comparison",
 )
 LAST = f"repaid_within_{HORIZON_YEARS}_years"
-# Area whose mean daily temperature range is so small that its cell suggests sea.
+# Zone où la température varie si peu dans la journée que la maille semble en mer.
 SEA_CELL_AREA = "Abda"
 PAGE_URL = "https://ossama-lazri.github.io/rain-debt/"
 OPEN_METEO = "https://open-meteo.com/"
 NASA_POWER = "https://power.larc.nasa.gov/"
 REPOSITORY = "https://github.com/ossama-Lazri/rain-debt"
-POWER_ACKNOWLEDGEMENT = (
-    "The data was obtained from the National Aeronautics and Space Administration "
-    "(NASA) Langley Research Center (LaRC) Prediction of Worldwide Energy Resource "
-    "(POWER) Project funded through the NASA Earth Science/Applied Science Program."
+CSV_NAME = "resultats-dette-de-pluie.csv"
+POWER_ACKNOWLEDGEMENT = typeset(
+    "Les données de température proviennent du projet POWER (Prediction of Worldwide "
+    "Energy Resource) du centre de recherche Langley (LaRC) de la NASA, l'agence "
+    "spatiale des États-Unis. Ce projet est financé par le programme de sciences de la "
+    "Terre et de sciences appliquées de la NASA."
 )
-QUESTION = (
-    "Morocco declared its seven-year drought over in January 2026. How much rainfall "
-    "deficit built up in 12 farming areas since September 2018, how much did 2025/26 "
-    "repay, and how long could full repayment take?"
+QUESTION = typeset(
+    "En janvier 2026, le Maroc a annoncé la fin de sept ans de sécheresse. Quel "
+    "déficit de pluie s'est accumulé dans 12 zones agricoles depuis septembre 2018 ? "
+    "Quelle part la campagne 2025/26 a-t-elle remboursée ? Combien de temps "
+    "faudrait-il pour tout rembourser ?"
 )
-TITLE = "Rain Debt: Morocco after the drought"
-# The limits shown directly, each with a short name.
+TITLE = typeset("Dette de pluie : le Maroc après la sécheresse")
+# Limites affichées directement, chacune avec un nom court.
 KEY_LIMITS = (
     (
-        "Rainfall only",
-        "Rain debt describes rainfall only. It does not measure dams, rivers or "
-        "groundwater.",
+        "La pluie seulement",
+        "La dette de pluie ne mesure que la pluie. Elle ne dit rien du niveau des "
+        "barrages, des rivières ou des nappes souterraines.",
     ),
     (
-        "Estimates, not rain gauges",
-        "ERA5 and NASA POWER are gridded estimates, not rain gauges. The results have "
-        "not been checked against Moroccan station records.",
+        "Des estimations, pas des pluviomètres",
+        "ERA5 et NASA POWER donnent des estimations sur une grille, pas des mesures de "
+        "pluviomètres. Les résultats n'ont pas été comparés aux relevés des stations "
+        "du Maroc.",
     ),
     (
-        "Scenarios, not forecasts",
-        "The simulations are not forecasts. They treat years as independent and "
-        "assume that the past represents the future, without further climate change.",
+        "Des scénarios, pas des prévisions",
+        "Les simulations ne sont pas des prévisions. Elles supposent que les campagnes "
+        "sont indépendantes et que le passé représente l'avenir, sans changement "
+        "climatique supplémentaire.",
     ),
 )
 
 
 class ReportError(Exception):
-    """The report cannot be built from the available tables."""
+    """Les tables disponibles ne permettent pas de construire le rapport."""
 
 
 def load_tables(folder: Path) -> dict[str, pd.DataFrame]:
-    """Load every table used by the report."""
+    """Charger toutes les tables du rapport."""
     missing = [name for name in TABLES if not (folder / f"{name}.csv").exists()]
     if missing:
         raise ReportError(
-            f"missing in {folder}: {', '.join(missing)}; run 'python -m raindebt "
-            "clean' and then 'python -m raindebt analyse'"
+            f"tables absentes de {folder} : {', '.join(missing)} ; lancer "
+            "« python -m raindebt clean », puis « python -m raindebt analyse »"
         )
     return {
         name: pd.read_csv(folder / f"{name}.csv", dtype={"median_years": str})
@@ -91,258 +109,315 @@ def load_tables(folder: Path) -> dict[str, pd.DataFrame]:
     }
 
 
-def out_of(flags: pd.Series) -> str:
-    """Count true values, such as '11 of 12'."""
-    return f"{int(flags.sum())} of {len(flags)}"
-
-
-def areas(flags: pd.Series) -> str:
-    """Count areas in a sentence, such as 'all 12 areas' or '11 of 12 areas'."""
-    return f"all {len(flags)} areas" if flags.all() else f"{out_of(flags)} areas"
+def count(flags: pd.Series) -> tuple[int, int]:
+    """Compter les zones concernées et le total."""
+    return int(flags.sum()), len(flags)
 
 
 def build_answer(debt: pd.DataFrame, repayment: pd.DataFrame) -> list[str]:
-    """Answer the three parts of the question, one sentence each."""
+    """Répondre aux trois parties de la question."""
     known = debt.dropna(subset=["debt_2025_mm", "remaining_debt_2026_mm"])
     if known.empty:
-        raise ReportError("debt.csv has no complete area")
+        raise ReportError("debt.csv ne contient aucune zone complète")
     owed = known["debt_2025_mm"]
     low, high = known.loc[owed.idxmin()], known.loc[owed.idxmax()]
-    chance = repayment[LAST].dropna()
+    start, end = config.DROUGHT_YEARS[0] - 1, config.DROUGHT_YEARS[-1]
     recovery = season(config.RECOVERY_YEAR)
     share = known["repaid_share"].median()
+    owing, total = count(known["remaining_debt_2026_mm"].gt(0))
     repaid = (
-        f"repaid a median of {percent(share)} of the debt"
+        f"Cette campagne a remboursé {percent(share)} de la dette en médiane"
         if pd.notna(share)
-        else "found no debt to repay"
+        else "Il n'y avait pas de dette à rembourser"
     )
-    return [
-        f"From September {config.DROUGHT_YEARS[0] - 1} to August "
-        f"{config.DROUGHT_YEARS[-1]}, a rainfall deficit built up in "
-        f"{areas(owed.gt(0))}, from {number(low['debt_2025_mm'])} mm in "
-        f"{low['area']} to {number(high['debt_2025_mm'])} mm in {high['area']}.",
-        f"The {recovery} season was wetter than normal in "
-        f"{areas(known['anomaly_2026_mm'].gt(0))} and {repaid}, but "
-        f"{areas(known['remaining_debt_2026_mm'].gt(0))} still owe rain.",
-        f"If future years resemble the past, {areas(chance.lt(0.5))} have still "
-        f"not repaid after {HORIZON_YEARS} years in more than half of the simulations, "
-        "which are scenarios and not forecasts.",
+    link = "mais" if owing else "et"
+    unpaid, simulated = count(repayment[LAST].dropna().lt(0.5))
+    horizon = year_count(HORIZON_YEARS)
+    if unpaid:
+        whose = "leur" if unpaid > 1 else "sa"
+        subject = areas_verb(unpaid, simulated, "a", "ont", negative=True)
+        future = (
+            f"{subject} toujours pas remboursé {whose} dette après {horizon} dans plus "
+            "de la moitié des simulations"
+        )
+    else:
+        future = (
+            f"{repay(simulated, simulated)} en {horizon} dans au moins la moitié des "
+            "simulations"
+        )
+    sentences = [
+        f"De septembre {start} à août {end}, un déficit de pluie s'est accumulé dans "
+        f"{areas(*count(owed.gt(0)))} : de "
+        f"{quantity(low['debt_2025_mm'])} {in_areas([low['area']])} à "
+        f"{quantity(high['debt_2025_mm'])} {in_areas([high['area']])}.",
+        f"En {recovery}, la pluie a dépassé la normale dans "
+        f"{areas(*count(known['anomaly_2026_mm'].gt(0)))}. {repaid}, {link} "
+        f"{still_in_debt(owing, total)}.",
+        f"Si l'avenir ressemble au passé, {future}. Ce sont des scénarios, pas des "
+        "prévisions.",
     ]
+    return [typeset(sentence) for sentence in sentences]
 
 
-def build_key_numbers(
-    debt: pd.DataFrame, repayment: pd.DataFrame
-) -> list[tuple[str, str]]:
-    """Return four values with their labels."""
+def build_key_numbers(debt: pd.DataFrame, repayment: pd.DataFrame) -> list[str]:
+    """Donner quatre résultats, un par phrase."""
     recovery = season(config.RECOVERY_YEAR)
-    months = debt["debt_2025_months_of_normal_rain"].median()
+    months = number(debt["debt_2025_months_of_normal_rain"].median())
+    owing = count(debt["remaining_debt_2026_mm"].dropna().gt(0))
+    likely = count(repayment[LAST].dropna().ge(0.5))
     return [
-        (
-            f"{number(months)} months",
-            f"of normal rain missing before {recovery} (median area)",
-        ),
-        (
-            percent(debt["repaid_share"].median()),
-            f"of the debt repaid by {recovery} (median area)",
-        ),
-        (
-            out_of(debt["remaining_debt_2026_mm"].dropna().gt(0)),
-            f"areas still in rain debt after {recovery}",
-        ),
-        (
-            out_of(repayment[LAST].dropna().ge(0.5)),
-            f"areas repay within {HORIZON_YEARS} years in at least half of simulations",
-        ),
+        f"Avant {recovery}, la dette médiane représentait {months} mois de pluie "
+        "normale.",
+        f"En {recovery}, la part remboursée médiane est de "
+        f"{percent(debt['repaid_share'].median())}.",
+        f"Après {recovery}, {still_in_debt(*owing)}.",
+        f"{capital(repay(*likely))} en {year_count(HORIZON_YEARS)} dans au moins la "
+        "moitié des simulations.",
     ]
 
 
 def build_method() -> list[str]:
-    """Describe the method."""
+    """Décrire la méthode."""
     baseline, study = config.BASELINE_YEARS, config.STUDY_YEARS
-    return [
-        "A hydrological year runs from 1 September to 31 August. Normal rain is the "
-        f"mean of {season(baseline[0])} to {season(baseline[-1])}.",
-        "Each year's difference from normal is added to a running balance that starts "
-        f"at 0 in September {config.DROUGHT_YEARS[0] - 1}. A negative balance is a "
-        "rain debt.",
-        "The repaid share is the extra rain of "
-        f"{season(config.RECOVERY_YEAR)} divided by the debt before it.",
-        "The drought index ranks the "
-        f"{len(study)} years of each area and converts the ranks to a scale centred "
-        "on 0.",
-        f"The repayment scenarios add randomly drawn past years to the "
-        f"{season(config.RECOVERY_YEAR)} balance, {SIMULATIONS:,} times over "
-        f"{HORIZON_YEARS} years. All areas use the same drawn year. A debt counts as "
-        "repaid once the balance reaches 0, even if a later dry year creates a debt.",
-        "Rainfall comes from the ERA5 reanalysis, through Open-Meteo. Temperature, "
-        "used for water demand, comes from NASA POWER.",
+    recovery = season(config.RECOVERY_YEAR)
+    sentences = [
+        "La pluie normale est la pluie moyenne d'une campagne pendant la période de "
+        f"référence, de {season(baseline[0])} à {season(baseline[-1])}.",
+        "Pour chaque campagne, on calcule l'écart entre la pluie et la normale. Ces "
+        "écarts s'ajoutent dans un solde cumulé, qui part de 0 en septembre "
+        f"{config.DROUGHT_YEARS[0] - 1}. Un solde négatif est une dette de pluie.",
+        f"La part remboursée est la pluie de {recovery} au-dessus de la normale, "
+        "divisée par la dette avant cette campagne.",
+        f"L'indice de sécheresse classe les {len(study)} campagnes de chaque zone, de "
+        "la plus sèche à la plus arrosée. Ce rang est ensuite converti sur une échelle "
+        "centrée sur 0.",
+        f"Chaque simulation part du solde à la fin de {recovery}, puis ajoute "
+        f"{HORIZON_YEARS} campagnes passées tirées au hasard. Le calcul est répété "
+        f"{number(SIMULATIONS)} fois. Toutes les zones reçoivent les mêmes campagnes. "
+        "Une dette est remboursée dès que le solde atteint 0, même si une campagne "
+        "sèche en crée ensuite une nouvelle.",
+        "La pluie vient d'ERA5, par Open-Meteo. ERA5 est une réanalyse : elle combine "
+        "un modèle météo et des observations. La température, utilisée pour le besoin "
+        "en eau, vient de NASA POWER.",
     ]
+    return [typeset(sentence) for sentence in sentences]
 
 
 def trend_sentence(trends: pd.DataFrame) -> str:
-    """Summarise the trend tests."""
+    """Résumer les tests de tendance."""
     rain = trends[trends["variable"] == "rain"]
     demand = trends[trends["variable"] == "ET0"]
-    unclear = rain["conclusion"].eq(NO_TREND_EVIDENCE)
-    where = f"any of the {len(unclear)} areas" if unclear.all() else areas(unclear)
-    rising = demand["conclusion"].eq("increasing")
+    unclear = count(rain["conclusion"].eq(NO_TREND_EVIDENCE))
+    rising = count(demand["conclusion"].eq("increasing"))
     falling = demand.loc[demand["conclusion"].eq("decreasing"), "area"].tolist()
-    decrease = f" and decreasing in {listed(falling)}" if falling else ""
+    since = f"Depuis {season(config.STUDY_YEARS[0])}"
+    if unclear[0]:
+        subject = areas_verb(*unclear, "a", "ont", negative=True)
+        first = (
+            f"{since}, {subject} pas de tendance clairement établie pour la pluie "
+            "annuelle."
+        )
+    else:
+        first = f"{since}, la pluie annuelle suit une tendance dans toutes les zones."
+    second = "Le besoin en eau (évapotranspiration de référence, ET0) "
+    second += (
+        f"augmente dans {areas(*rising)}" if rising[0] else "n'augmente nulle part"
+    )
+    if falling:
+        second += f" et diminue {in_areas(falling)}"
     caution = (
-        f" The temperature grid cell of {SEA_CELL_AREA} probably includes sea, so its "
-        "result is uncertain."
+        f" Le résultat de la zone {SEA_CELL_AREA} est incertain : la maille de "
+        "température contient probablement une part de mer."
         if SEA_CELL_AREA in falling
         else ""
     )
-    return (
-        f"Annual rain shows {NO_TREND_EVIDENCE} in {where} since "
-        f"{season(config.STUDY_YEARS[0])}. Water demand (reference evapotranspiration) "
-        f"is increasing in {areas(rising)}{decrease} (adjusted p-value below "
-        f"{SIGNIFICANCE}).{caution}"
+    return typeset(
+        f"{first} {second}.{caution} Une tendance est retenue si sa valeur p corrigée "
+        f"est inférieure à {number(SIGNIFICANCE, 2)}, c'est-à-dire si le hasard seul "
+        "donnerait rarement un tel résultat."
     )
 
 
 def robustness_sentences(robustness: pd.DataFrame) -> list[str]:
-    """State how the main conclusions hold in each alternative scenario."""
+    """Dire si les conclusions tiennent dans les autres scénarios."""
+    early = EARLY.baseline
     labels = {
-        RECENT.name: f"drawing only from the most recent {len(RECENT.sampled)} years",
-        EARLY.name: f"using {season(EARLY.baseline[0])} to "
-        f"{season(EARLY.baseline[-1])} as normal",
+        RECENT.name: "Avec un tirage limité aux "
+        f"{len(RECENT.sampled)} dernières campagnes",
+        EARLY.name: f"Avec {season(early[0])} à {season(early[-1])} comme période de "
+        "référence",
     }
     main = robustness[robustness["scenario"] == MAIN.name]
+    before = areas(*count(main[LAST].ge(0.5)))
     sentences = []
     for name, table in robustness.groupby("scenario", sort=False):
         if name == MAIN.name:
             continue
+        owing = still_in_debt(*count(table["balance_2026_mm"].lt(0)))
+        likely = repay(*count(table[LAST].ge(0.5)))
         sentences.append(
-            f"When {labels[name]}, {areas(table['balance_2026_mm'].lt(0))} "
-            f"are still in debt, and {out_of(table[LAST].ge(0.5))} repay within "
-            f"{HORIZON_YEARS} years in at least half of simulations, against "
-            f"{out_of(main[LAST].ge(0.5))} in the main scenario."
+            typeset(
+                f"{labels[name]}, {owing}. Dans ce cas, {likely} en "
+                f"{year_count(HORIZON_YEARS)} dans au moins la moitié des simulations, "
+                f"contre {before} dans le scénario principal."
+            )
         )
     return sentences
 
 
 def start_year_sentence(start_year: pd.DataFrame) -> str:
-    """State how the remaining debt depends on the first year counted."""
+    """Dire comment la dette restante dépend de la première campagne comptée."""
     balance = start_year.pivot(
         index="area", columns="start_year", values="balance_2026_mm"
     ).dropna()
     in_debt = balance.lt(0).sum()
-    low, high = in_debt.min(), in_debt.max()
-    if low == len(balance):
-        count = f"all {low} areas"
-    elif low == high:
-        count = f"{low} of {len(balance)} areas"
+    low, high, total = int(in_debt.min()), int(in_debt.max()), len(balance)
+    if low == high:
+        result = still_in_debt(low, total)
     else:
-        count = f"between {low} and {high} of {len(balance)} areas"
+        result = (
+            f"entre {low} et {high} des {total} zones ont encore une dette de pluie"
+        )
     smallest, largest = balance.min(axis=1), balance.max(axis=1)
     area = (largest - smallest).idxmax()
-    return (
-        "When the balance starts in any hydrological year from "
-        f"{balance.columns[0]} to {balance.columns[-1]}, {count} are "
-        f"in debt in {config.RECOVERY_YEAR}, but the amount depends on the start: the "
-        f"balance of {area} varies most, from {number(smallest[area])} to "
-        f"{number(largest[area])} mm."
+    return typeset(
+        f"Si le calcul commence à une autre campagne, de {season(balance.columns[0])} "
+        f"à {season(balance.columns[-1])}, {result} à la fin de "
+        f"{season(config.RECOVERY_YEAR)}. Le montant dépend toutefois du début choisi. "
+        f"C'est dans la zone {area_name(area)} que le solde varie le plus : de "
+        f"{number(smallest[area])} à {quantity(largest[area])}."
     )
 
 
 def source_sentence(comparison: pd.DataFrame) -> str:
-    """Explain why NASA POWER rainfall is not used."""
+    """Expliquer pourquoi la pluie NASA POWER n'est pas utilisée."""
     totals = comparison.groupby("period")[["power_storms", "unsupported_storms"]].sum()
     worst = totals.assign(
         share=totals["unsupported_storms"]
         / totals["power_storms"].where(lambda n: n > 0)
     )["share"].idxmax()
-    return (
-        f"NASA POWER rainfall was rejected. In hydrological years {worst}, "
-        f"{totals.loc[worst, 'unsupported_storms']} of its "
-        f"{totals.loc[worst, 'power_storms']} daily totals of {STORM_MM} mm or more "
-        f"had less than {percent(MIN_SUPPORT_SHARE)} of that rain in ERA5 around the "
-        "same date."
+    storms, unsupported = (int(totals.loc[worst, name]) for name in totals.columns)
+    return typeset(
+        "La pluie de NASA POWER a été écartée, car elle contient de fortes pluies "
+        f"qu'ERA5 ne confirme pas. Pour les campagnes {PERIODS[worst]}, elle compte "
+        f"{storms} {plural(storms, 'journée')} à {STORM_MM} mm ou plus. Pour "
+        f"{unsupported} d'entre elles, ERA5 donne moins de "
+        f"{percent(MIN_SUPPORT_SHARE)} de cette pluie autour de la même date."
     )
 
 
 def build_limits(tables: dict[str, pd.DataFrame]) -> list[str]:
-    """List the limits that are not in KEY_LIMITS."""
+    """Donner les limites qui ne sont pas dans KEY_LIMITS."""
     grew = tables["debt"].loc[tables["debt"]["repaid_share"].lt(0), "area"].tolist()
     limits = [
-        "Mountain snow is poorly captured.",
+        "La neige de montagne est mal représentée.",
         source_sentence(tables["rain_source_comparison"]),
-        "Water demand may be too low near the coast, where a temperature grid cell can "
-        "include sea. This does not affect the rain debt.",
-        "Each farming area is represented by one point, so rain can differ within it.",
+        "Le besoin en eau est peut-être sous-estimé près de la côte, où une maille de "
+        "température peut contenir une part de mer. La dette de pluie n'en "
+        "dépend pas.",
+        "Un seul point représente chaque zone. La pluie peut donc varier à l'intérieur "
+        "d'une zone.",
         *robustness_sentences(tables["robustness"]),
         start_year_sentence(tables["start_year"]),
     ]
     if grew:
         limits.append(
-            f"The {season(config.RECOVERY_YEAR)} season was drier than normal in "
-            f"{listed(grew)}, so the end of the "
-            "declared drought does not describe every area."
+            f"La campagne {season(config.RECOVERY_YEAR)} a été plus sèche que la "
+            f"normale {in_areas(grew)}. La fin annoncée de la sécheresse ne décrit "
+            "donc pas toutes les zones."
         )
-    return limits
+    return [typeset(limit) for limit in limits]
+
+
+def results_table(debt: pd.DataFrame, repayment: pd.DataFrame) -> pd.DataFrame:
+    """Réunir les résultats de chaque zone, avec des en-têtes français."""
+    merged = debt.merge(repayment, on="area", validate="one_to_one")
+    recovery = season(config.RECOVERY_YEAR)
+    shares = {
+        f"Dette remboursée en {limit} ans (% des simulations)": (
+            100 * merged[f"repaid_within_{limit}_years"]
+        ).round(2)
+        for limit in REPORTED_YEARS
+    }
+    return pd.DataFrame(
+        {
+            "Zone": merged["area"].map(area_name),
+            "Pluie normale (mm par campagne)": merged["normal_rain_mm"],
+            f"Dette avant {recovery} (mm)": merged["debt_2025_mm"],
+            "Dette (mois de pluie normale)": merged["debt_2025_months_of_normal_rain"],
+            "Dette (m³ par hectare)": merged["debt_2025_m3_per_ha"],
+            f"Écart à la normale en {recovery} (mm)": merged["anomaly_2026_mm"],
+            "Part remboursée (%)": (100 * merged["repaid_share"]).round(1),
+            "Reste à rembourser (mm)": merged["remaining_debt_2026_mm"],
+            **shares,
+            "Durée médiane de remboursement": merged["median_years"].map(median_words),
+        }
+    )
+
+
+def build_csv(debt: pd.DataFrame, repayment: pd.DataFrame) -> str:
+    """Écrire les résultats pour un tableur réglé en français."""
+    table = results_table(debt, repayment)
+    return table.to_csv(sep=";", decimal=",", index=False, lineterminator="\r\n")
 
 
 def as_list(items: list[str]) -> str:
-    """Turn sentences into an HTML list."""
-    return f"<ul>{''.join(f'<li>{escape(item)}</li>' for item in items)}</ul>"
+    """Transformer des phrases en liste HTML."""
+    return f"<ul>{''.join(f'<li>{text(item)}</li>' for item in items)}</ul>"
 
 
 def build_key_limits() -> str:
-    """Show the main limits with their short names."""
+    """Afficher les limites principales avec leur nom court."""
     items = "".join(
-        f"<li><strong>{escape(name)}</strong> {escape(text)}</li>"
-        for name, text in KEY_LIMITS
+        f"<li><strong>{text(name)}</strong> {text(limit)}</li>"
+        for name, limit in KEY_LIMITS
     )
     return f'<ul class="firm">{items}</ul>'
 
 
 def build_credits() -> str:
-    """Credit the data and the typeface."""
-    return f"""<p><a href="{OPEN_METEO}">Weather data by Open-Meteo.com</a>: ERA5
-rainfall, summed and analysed by this project, under
+    """Citer les données, le code et la police."""
+    rain = text(" : pluie ERA5, additionnée et analysée par ce projet, sous licence ")
+    font = text("Police de caractères : Archivo, © 2020 The Archivo Project Authors, ")
+    return f"""<p><a href="{OPEN_METEO}">Données météo par Open-Meteo.com</a>{rain}
 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-<p>{escape(POWER_ACKNOWLEDGEMENT)}
-<a href="{NASA_POWER}">NASA POWER</a> provides the temperatures.</p>
-<p>The code is under the <a href="{REPOSITORY}/blob/main/LICENSE">MIT licence</a>.</p>
-<p>Typeface: Archivo, copyright 2020 The Archivo Project Authors, under the
-<a href="fonts/OFL.txt">SIL Open Font License 1.1</a>.</p>"""
+<p>{text(POWER_ACKNOWLEDGEMENT)} <a href="{NASA_POWER}">Voir NASA POWER</a>.</p>
+<p>Le code est sous <a href="{REPOSITORY}/blob/main/LICENSE">licence MIT</a>.</p>
+<p>{font}sous
+<a href="fonts/OFL.txt">licence SIL Open Font License 1.1</a>.</p>"""
 
 
 def build_page(tables: dict[str, pd.DataFrame], charts: list[Chart]) -> str:
-    """Fill the template with the results."""
+    """Remplir le modèle avec les résultats."""
     debt, repayment, annual = (tables[name] for name in ("debt", "repayment", "annual"))
     answer = " ".join(build_answer(debt, repayment))
-    numbers = [
-        f"{value} {label}." for value, label in build_key_numbers(debt, repayment)
-    ]
     headline = page.build_headline(debt)
     share = charts[0]
     return Template(page.asset("template.html")).substitute(
-        title=escape(TITLE),
-        description=escape(f"{share.title}."),
+        title=text(TITLE),
+        description=text(f"{share.title}."),
         page_url=PAGE_URL,
         share_image=f"{PAGE_URL}figures/{share.file_name}",
-        share_image_alt=escape(share.alt),
+        share_image_alt=text(share.alt),
         style=page.asset("style.css").strip(),
         script=page.asset("script.js").strip(),
         data=page.build_data(debt, repayment),
-        headline=" ".join(f"<span>{escape(line)}</span>" for line in headline),
-        lead=escape(page.build_lead(debt)),
-        definition=escape(page.build_definition()),
+        headline=" ".join(f"<span>{text(line)}</span>" for line in headline),
+        lead=text(page.build_lead(debt)),
+        definition=text(page.build_definition()),
         hero=page.build_hero(debt),
         explorer=page.build_explorer(debt, annual),
         repayment=page.build_repayment(repayment),
-        history_heading=f"{len(config.STUDY_YEARS)} years of rain",
+        history_heading=f"{year_count(len(config.STUDY_YEARS))} de pluie",
         history=page.build_history(annual, debt),
         table=page.build_table(debt, repayment),
-        csv_url=f"{REPOSITORY}/raw/main/data/processed/debt.csv",
+        csv_name=CSV_NAME,
         key_limits=build_key_limits(),
-        answer=f"<p>{escape(QUESTION)}</p><p>{escape(answer)}</p>{as_list(numbers)}",
+        answer=f"<p>{text(QUESTION)}</p><p>{text(answer)}</p>"
+        f"{as_list(build_key_numbers(debt, repayment))}",
         method=as_list(build_method()),
         first_season=season(config.STUDY_YEARS[0]),
-        trends=escape(trend_sentence(tables["trends"])),
+        trends=text(trend_sentence(tables["trends"])),
         other_limits=as_list(build_limits(tables)),
         credits=build_credits(),
         open_meteo=OPEN_METEO,
@@ -354,11 +429,16 @@ def build_page(tables: dict[str, pd.DataFrame], charts: list[Chart]) -> str:
 def run_report(
     folder: Path = config.PROCESSED_DIR, docs: Path = config.DOCS_DIR
 ) -> None:
-    """Create the figures and the page."""
+    """Créer les figures, la page et le CSV."""
     tables = load_tables(folder)
     charts = save_charts(tables, docs / "figures")
+    for chart in charts:
+        say(f"Figure créée : {docs / 'figures' / chart.file_name}\n  {chart.title}")
     output = docs / "index.html"
     output.write_text(build_page(tables, charts), encoding="utf-8")
-    for chart in charts:
-        print(f"{docs / 'figures' / chart.file_name}\n  {chart.title}")
-    print(output)
+    say(f"Page web créée : {output}")
+    results = docs / CSV_NAME
+    content = build_csv(tables["debt"], tables["repayment"])
+    # utf-8-sig ajoute le BOM, sans lequel Excel affiche mal les accents.
+    results.write_bytes(content.encode("utf-8-sig"))
+    say(f"Résultats créés : {results}")

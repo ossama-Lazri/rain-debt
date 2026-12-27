@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,8 @@
 <meta name="description" content="$description">
 <meta name="theme-color" content="#E3EDF0">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Dette de pluie">
 <meta property="og:title" content="$title">
 <meta property="og:description" content="$description">
 <meta property="og:url" content="$page_url">
@@ -20,16 +22,16 @@ $style
 </style>
 </head>
 <body>
-<a class="skip" href="#content">Skip to content</a>
-<nav class="bar" aria-label="Sections">
-<a class="brand" href="#top">Rain Debt</a>
-<a href="#areas">Areas</a>
-<a href="#repayment">Repayment</a>
-<a href="#history">History</a>
-<a href="#method">Method</a>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<nav class="bar" aria-label="Rubriques">
+<a class="brand" href="#haut">Dette de pluie</a>
+<a href="#zones">Zones</a>
+<a href="#remboursement">Remboursement</a>
+<a href="#historique">Historique</a>
+<a href="#methode">Méthode</a>
 </nav>
-<main id="content" tabindex="-1">
-<header class="hero" id="top">
+<main id="contenu" tabindex="-1">
+<header class="hero" id="haut">
 <div class="wrap">
 <h1>$headline</h1>
 <p class="lead">$lead</p>
@@ -38,50 +40,55 @@ $style
 $hero
 </header>
 
-<section class="wrap" id="areas" aria-labelledby="areas-title">
-<h2 id="areas-title">Explore one area</h2>
+<section class="wrap" id="zones" aria-labelledby="areas-title">
+<span class="old" id="areas"></span>
+<h2 id="areas-title">Explorer une zone</h2>
 $explorer
 </section>
 
-<section class="wrap" id="repayment" aria-labelledby="repayment-title">
-<h2 id="repayment-title">How long could repayment take?</h2>
+<section class="wrap" id="remboursement" aria-labelledby="repayment-title">
+<span class="old" id="repayment"></span>
+<h2 id="repayment-title">Combien de temps pour rembourser&nbsp;?</h2>
 $repayment
 </section>
 
-<section class="wrap" id="history" aria-labelledby="history-title">
+<section class="wrap" id="historique" aria-labelledby="history-title">
+<span class="old" id="history"></span>
 <h2 id="history-title">$history_heading</h2>
 $history
 </section>
 
-<section class="wrap" id="results" aria-labelledby="results-title">
-<h2 id="results-title">All results</h2>
+<section class="wrap" id="resultats" aria-labelledby="results-title">
+<span class="old" id="results"></span>
+<h2 id="results-title">Tous les résultats</h2>
 $table
-<p><a href="$csv_url">Download debt.csv from GitHub</a></p>
+<p><a class="button" href="$csv_name" download>Télécharger les résultats (CSV)</a></p>
 </section>
 
-<section class="wrap" id="method" aria-labelledby="method-title">
-<h2 id="method-title">Method and limits</h2>
+<section class="wrap" id="methode" aria-labelledby="method-title">
+<span class="old" id="method"></span>
+<h2 id="method-title">Méthode et limites</h2>
 $key_limits
-<details><summary>The question and the full answer</summary>
+<details><summary>La question et la réponse complète</summary>
 $answer
 </details>
-<details><summary>How it was calculated</summary>
+<details><summary>Le calcul, étape par étape</summary>
 $method
 </details>
-<details><summary>Trends since $first_season</summary>
+<details><summary>Les tendances depuis $first_season</summary>
 <p>$trends</p>
 </details>
-<details><summary>All other limits</summary>
+<details><summary>Les autres limites</summary>
 $other_limits
 </details>
-<details><summary>Data, licences and typeface</summary>
+<details><summary>Données, licences et police de caractères</summary>
 $credits
 </details>
 </section>
 </main>
 <footer class="wrap">
-<p><a href="$open_meteo">Weather data by Open-Meteo.com</a> and
-<a href="$nasa_power">NASA POWER</a>. <a href="$repository">Code, method and data</a></p>
+<p><a href="$open_meteo">Données météo par Open-Meteo.com</a> et
+<a href="$nasa_power">NASA POWER</a>. <a href="$repository">Code, méthode et données</a></p>
 </footer>
 <p class="hide" id="status" role="status"></p>
 <script type="application/json" id="data">$data</script>

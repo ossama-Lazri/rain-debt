@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "raindebt"
 version = "1.0.0"
-description = "Rainfall deficit and recovery in 12 Moroccan farming areas since September 2018"
+description = "Déficit de pluie et remboursement dans 12 zones agricoles du Maroc depuis septembre 2018"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -44,5 +44,5 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "NPY", "PD"]
-# pivot is kept because, unlike pivot_table, it refuses duplicate keys.
+# pivot est gardé : contrairement à pivot_table, il refuse les clés en double.
 ignore = ["PD010"]

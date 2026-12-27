@@ -5,11 +5,12 @@
   const data = JSON.parse($("#data").textContent);
   const announce = (text) => { $("#status").textContent = text; };
 
-  // One area, shared by the hero, the selector, the panel and the history.
+  // Une seule zone, commune au graphique, au choix, au panneau et à l'historique.
   let current = data.start;
 
   const inAddress = () => {
-    const match = /^#area=(.+)$/.exec(location.hash);
+    // Les anciens liens commencent par #area=.
+    const match = /^#(?:zone|area)=(.+)$/.exec(location.hash);
     return match && data.areas.includes(match[1]) ? match[1] : null;
   };
 
@@ -28,7 +29,7 @@
   }
 
   function choose(area) {
-    if (area !== current || !inAddress()) history.pushState({ area }, "", `#area=${area}`);
+    if (area !== current || !inAddress()) history.pushState({ area }, "", `#zone=${area}`);
     show(area);
     announce($(".panel.on .summary").textContent);
   }
@@ -39,14 +40,14 @@
       event.preventDefault();
       choose(link.dataset.area);
       if (link.closest(".wells")) {
-        $("#areas").scrollIntoView();
+        $("#zones").scrollIntoView();
         $(".panel.on h3").focus({ preventScroll: true });
       }
     });
   }
   $("#history-area").addEventListener("change", (event) => choose(event.target.value));
 
-  // Each history entry remembers its area, so section links do not reset it.
+  // Chaque étape de navigation garde sa zone, même après un lien vers une rubrique.
   addEventListener("popstate", (event) => {
     const area = inAddress() ?? event.state?.area;
     if (area) show(area);
@@ -54,9 +55,9 @@
   });
   show(inAddress() ?? data.start);
   history.replaceState({ area: current }, "");
-  if (inAddress()) $("#areas").scrollIntoView();
+  if (inAddress()) $("#zones").scrollIntoView();
 
-  // Repayment: only the four calculated periods exist.
+  // Remboursement : seules les quatre durées calculées existent.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const list = $(".odds");
   function setPeriod(years) {
@@ -87,7 +88,7 @@
     if (input.checked && !input.defaultChecked) setPeriod(input.value);
   }
 
-  // Heatmap: one tab stop, then arrow keys.
+  // Grille : un seul arrêt avec Tab, puis les flèches.
   const heat = $(".heat");
   const grid = all(".heat tbody tr").map((row) => [...row.querySelectorAll("td")]);
   const seasons = all(".heat thead tr:last-child th").slice(1).map((cell) => cell.textContent);
@@ -99,7 +100,7 @@
     const name = cell.parentElement.querySelector("th").textContent;
     const words = data.words[cell.className];
     $(".readout").textContent =
-      `${name}, ${seasons[cell.cellIndex - 1]}: ${words ? `index ${cell.textContent}, ${words}` : "no data"}`;
+      `${name}, ${seasons[cell.cellIndex - 1]}\u00a0: ${words ? `indice ${cell.textContent} (${words})` : "données manquantes"}`;
   }
   const cellOf = (event) => event.target.closest(".heat td");
   heat.addEventListener("pointerover", (event) => cellOf(event) && read(cellOf(event)));
@@ -127,7 +128,7 @@
     grid[target[0]]?.[target[1]]?.focus();
   });
 
-  // Table sorting; missing values always stay last.
+  // Tri du tableau ; les valeurs manquantes restent toujours à la fin.
   const body = $(".results tbody");
   const heads = all(".results thead th");
   heads.forEach((head, index) => {
@@ -141,14 +142,15 @@
       head.setAttribute("aria-sort", order);
       const sign = order === "ascending" ? 1 : -1;
       const key = (row) => row.cells[index].dataset.v;
-      const compare = (a, b) => (index ? a - b : a.localeCompare(b));
+      const compare = (a, b) => (index ? a - b : a.localeCompare(b, "fr"));
       const rows = [...body.rows].sort((a, b) => {
         const [x, y] = [key(a), key(b)];
         if (x === undefined || y === undefined) return (x === undefined) - (y === undefined);
         return sign * compare(x, y);
       });
       body.append(...rows);
-      announce(`Table sorted by ${button.textContent}, ${order}`);
+      const words = { ascending: "croissant", descending: "décroissant" }[order];
+      announce(`Tableau trié par «\u00a0${button.textContent}\u00a0», ordre ${words}`);
     });
   });
 

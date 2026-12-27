@@ -1,4 +1,4 @@
-"""Tests for the rain debt and the drought index."""
+"""Tests de la dette de pluie et de l'indice de sécheresse."""
 
 import numpy as np
 import pytest
@@ -13,7 +13,7 @@ def test_periods_select_the_right_years() -> None:
 
 
 def test_hand_calculated_debt() -> None:
-    # Balance: -100, -50, -200, then -140 after the wet year.
+    # Solde : -100, -50, -200, puis -140 après la dernière campagne.
     anomaly = np.array([[-100.0, 50.0, -150.0, 60.0]])
     result = debt.compute_debt(anomaly, normal=np.array([240.0]))
     assert result.before.item() == 200
@@ -46,7 +46,7 @@ def test_missing_year_gives_missing_debt() -> None:
 
 def test_balance_by_start_year_adds_every_year_from_the_start() -> None:
     anomaly = np.zeros((1, len(config.STUDY_YEARS)))
-    # 2014 is before every start year; 2015 to 2026 follow.
+    # 2014 précède tous les débuts ; 2015 à 2026 suivent.
     anomaly[0, -13:] = [999, 10, -20, 30, -40, 50, -60, 1, 2, 3, 4, 5, 6]
     balance = debt.balance_by_start_year(anomaly)
     np.testing.assert_array_equal(balance, [[-9, -19, 1, -29, 11, -39]])
@@ -83,4 +83,5 @@ def test_index_ignores_but_keeps_missing_years() -> None:
 def test_missing_values_are_reported_by_area_and_year() -> None:
     values = np.zeros((12, 45))
     values[2, [0, 44]] = np.nan
-    assert debt.describe_missing("rain", values) == ["rain, Zaer: 1982, 2026"]
+    expected = ["pluie, Zaër : 1981/82, 2025/26"]
+    assert debt.describe_missing("pluie", values) == expected

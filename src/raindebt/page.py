@@ -1,4 +1,4 @@
-"""HTML pieces of the web page. Every value comes from the processed tables."""
+"""Morceaux HTML de la page web. Chaque valeur vient des tables traitées."""
 
 import json
 import re
@@ -9,56 +9,76 @@ import numpy as np
 import pandas as pd
 
 from raindebt import config
-from raindebt.charts import (
-    heatmap_title,
+from raindebt.charts import heatmap_title, odds_title
+from raindebt.debt import DEBT_YEARS
+from raindebt.french import (
+    NO_DATA,
+    NO_DEBT,
+    area_name,
+    areas_verb,
+    capital,
+    in_areas,
     median_words,
     number,
-    odds_title,
     percent,
+    quantity,
     repaid_text,
     season,
+    still_in_debt,
+    typeset,
+    year_count,
 )
-from raindebt.debt import DEBT_YEARS
 from raindebt.stats import HORIZON_YEARS, REPORTED_YEARS
 
-# Class and wording of the rain index, from its lowest value rounded to 0.1.
+# Classe et description de l'indice, à partir de sa plus petite valeur arrondie à 0,1.
 INDEX_STEPS = (
-    (-np.inf, "d3", "very dry"),
-    (-1.4, "d2", "dry"),
-    (-0.9, "d1", "drier than its middle year"),
-    (-0.4, "m0", "close to its middle year"),
-    (0.5, "w1", "wetter than its middle year"),
-    (1.0, "w2", "wet"),
-    (1.5, "w3", "very wet"),
+    (-np.inf, "d3", "très sèche"),
+    (-1.4, "d2", "sèche"),
+    (-0.9, "d1", "plus sèche que la médiane"),
+    (-0.4, "m0", "proche de la médiane"),
+    (0.5, "w1", "plus arrosée que la médiane"),
+    (1.0, "w2", "arrosée"),
+    (1.5, "w3", "très arrosée"),
 )
-LABELLED_YEARS = 5  # one year label out of five on the wide heatmap
+NORMAL_LABEL = (
+    f"Pluie normale (moyenne de {season(config.BASELINE_YEARS[0])} à "
+    f"{season(config.BASELINE_YEARS[-1])})"
+)
+LABELLED_YEARS = 5  # une campagne sur cinq est écrite sur la grande grille
 
 
 def asset(name: str) -> str:
-    """Read a file of the web folder."""
+    """Lire un fichier du dossier web."""
     return files("raindebt").joinpath("web", name).read_text(encoding="utf-8")
 
 
+def text(words: str) -> str:
+    """Préparer un texte français pour le HTML."""
+    return escape(typeset(words))
+
+
 def slug(area: str) -> str:
-    """Turn an area name into an identifier, such as 'souss'."""
+    """Tirer un identifiant du nom interne d'une zone, comme 'souss'."""
     return re.sub(r"[^a-z0-9]+", "-", area.lower()).strip("-")
 
 
 def by_debt(debt: pd.DataFrame) -> pd.DataFrame:
-    """Order the areas by the debt still owed; missing values come last."""
+    """Classer les zones par dette restante ; les valeurs manquantes à la fin."""
     return debt.sort_values("remaining_debt_2026_mm", ascending=False, kind="stable")
 
 
 def safe_json(value: object) -> str:
-    """Encode JSON that cannot close or open a tag inside a script element."""
-    text = json.dumps(value, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    """Encoder du JSON qui ne peut ni ouvrir ni fermer une balise."""
+    encoded = json.dumps(
+        value, ensure_ascii=True, allow_nan=False, separators=(",", ":")
+    )
     for character in "<>&":
-        text = text.replace(character, f"\\u{ord(character):04x}")
-    return text
+        encoded = encoded.replace(character, f"\\u{ord(character):04x}")
+    return encoded
 
 
 def bars(before: float, after: float, scale: float) -> str:
-    """Draw a debt: solid is still owed, hollow was repaid, dark was added."""
+    """Dessiner une dette : le reste, la part remboursée et la part ajoutée."""
     if not (np.isfinite(before) and np.isfinite(after)):
         return ""
     parts = {
@@ -74,58 +94,60 @@ def bars(before: float, after: float, scale: float) -> str:
 
 
 def change_note(before: float, after: float, share: float) -> str:
-    """Say what the wet season did to a debt."""
+    """Dire ce que la dernière campagne a changé à une dette."""
     if not (np.isfinite(before) and np.isfinite(after)):
-        return "no data"
+        return NO_DATA
     if after > before:
-        change = f"{number(after - before)} mm"
-        return f"Debt grew by {change}" if before > 0 else f"New debt of {change}"
+        change = quantity(after - before)
+        if before > 0:
+            return f"La dette a augmenté de {change}"
+        return f"Nouvelle dette de {change}"
     if before == 0:
-        return "no debt"
-    return "Fully repaid" if after == 0 else f"{percent(share)} repaid"
+        return NO_DEBT
+    return (
+        "Dette remboursée" if after == 0 else typeset(f"Remboursé : {percent(share)}")
+    )
 
 
 def build_headline(debt: pd.DataFrame) -> list[str]:
-    """State whether the debt outlived the drought, in two short sentences."""
+    """Dire en deux phrases si la dette dure après la sécheresse."""
     owing = debt["remaining_debt_2026_mm"].dropna().gt(0)
     if owing.all():
-        return [
-            "The drought ended.",
-            "The rain debt didn\N{RIGHT SINGLE QUOTATION MARK}t.",
-        ]
-    if owing.any():
-        return [
-            "The drought ended.",
-            f"{int(owing.sum())} of {len(owing)} areas still owe rain.",
-        ]
-    return ["The drought ended.", "The rain debt is repaid."]
+        second = "La dette de pluie, non."
+    elif owing.any():
+        count = areas_verb(int(owing.sum()), len(owing), "a", "ont")
+        second = f"{count} encore une dette."
+    else:
+        second = "La dette de pluie est remboursée."
+    return ["La sécheresse est finie.", second]
 
 
 def build_lead(debt: pd.DataFrame) -> str:
-    """Give the main result in one sentence."""
+    """Donner le résultat principal et expliquer ses deux termes."""
     owing = debt["remaining_debt_2026_mm"].dropna().gt(0)
-    count = f"all {len(owing)}" if owing.all() else f"{owing.sum()} of {len(owing)}"
     share = debt["repaid_share"].median()
-    result = f"{count} farming areas still owe rain"
+    year = season(config.RECOVERY_YEAR)
+    result = capital(still_in_debt(int(owing.sum()), len(owing)))
     if pd.isna(share):
-        return f"After {season(config.RECOVERY_YEAR)}, {result}."
-    return (
-        f"In a typical (median) area, the {season(config.RECOVERY_YEAR)} season repaid "
-        f"{percent(share)} of the missing rain; {result}."
+        return typeset(f"{result} après la campagne agricole {year}.")
+    return typeset(
+        f"La campagne agricole {year} (du 1er septembre au 31 août) a remboursé "
+        f"{percent(share)} de la dette en médiane : la moitié des zones est au-dessus, "
+        f"l'autre moitié en dessous. {result}."
     )
 
 
 def build_definition() -> str:
-    """Explain rain debt and its unit."""
-    return (
-        "Rain debt is the rain an area has missed since September "
-        f"{config.DROUGHT_YEARS[0] - 1}, compared with its normal rain. One millimetre "
-        "(mm) is one litre on each square metre."
+    """Expliquer la dette de pluie et son unité."""
+    return typeset(
+        "La dette de pluie, c'est la pluie qui a manqué depuis septembre "
+        f"{config.DROUGHT_YEARS[0] - 1} par rapport à la normale. Un millimètre (mm) "
+        "correspond à un litre d'eau par mètre carré."
     )
 
 
 def build_hero(debt: pd.DataFrame) -> str:
-    """Draw the areas as columns hanging below the normal line."""
+    """Dessiner les zones en colonnes sous la ligne de la pluie normale."""
     recovery = season(config.RECOVERY_YEAR)
     ranked = by_debt(debt)
     depth = ranked[["debt_2025_mm", "remaining_debt_2026_mm"]].max().max()
@@ -134,12 +156,12 @@ def build_hero(debt: pd.DataFrame) -> str:
     for row in ranked.itertuples():
         before, after = row.debt_2025_mm, row.remaining_debt_2026_mm
         known = np.isfinite(before) and np.isfinite(after)
-        amount = f"{number(after)} mm" if known else "no data"
+        amount = quantity(after) if known else NO_DATA
         note = change_note(before, after, row.repaid_share)
-        detail = f" still owed. Debt before {recovery}: {number(before)} mm. "
+        detail = text(f" à rembourser. Dette avant {recovery} : {quantity(before)}. ")
         items.append(
-            f'<li><a href="#area={slug(row.area)}" data-area="{slug(row.area)}">'
-            f'<span class="name">{escape(row.area)}</span> '
+            f'<li><a href="#zone={slug(row.area)}" data-area="{slug(row.area)}">'
+            f'<span class="name">{escape(area_name(row.area))}</span> '
             f'<span class="amount">{amount}'
             f'<span class="hide">{detail if known else ""}</span></span>'
             f'<span class="well">{bars(before, after, scale)}</span>'
@@ -147,60 +169,64 @@ def build_hero(debt: pd.DataFrame) -> str:
         )
     return (
         '<div class="depth"><div class="deep">'
-        '<p class="normal">Normal rain</p>'
-        f'<ol class="wells" aria-label="Rain still owed by area after {recovery}, '
-        f'largest first">{"".join(items)}</ol></div>'
-        '<div class="guide"><p class="note">Select an area to see its history.</p>'
-        '<ul class="key" aria-label="Key">'
-        '<li><i class="owed"></i>Still owed (amount shown)</li>'
-        f'<li><i class="back"></i>Repaid in {recovery}</li>'
-        f'<li><i class="grew"></i>Debt added in {recovery}</li></ul></div></div>'
+        '<p class="normal">Pluie normale</p>'
+        f'<ol class="wells" aria-label="Reste à rembourser par zone après {recovery}, '
+        f'plus forte dette en premier">{"".join(items)}</ol></div>'
+        '<div class="guide"><p class="note">Choisir une zone pour voir son '
+        'historique.</p><ul class="key" aria-label="Légende">'
+        '<li><i class="owed"></i>Reste à rembourser (valeur affichée)</li>'
+        f'<li><i class="back"></i>Remboursé en {recovery}</li>'
+        f'<li><i class="grew"></i>Dette ajoutée en {recovery}</li></ul></div></div>'
     )
 
 
 def area_sentence(row: pd.Series) -> str:
-    """Describe the debt of one area in plain language."""
-    area, before = row["area"], row["debt_2025_mm"]
-    after, share = row["remaining_debt_2026_mm"], row["repaid_share"]
+    """Décrire simplement la dette d'une zone."""
+    before, after = row["debt_2025_mm"], row["remaining_debt_2026_mm"]
+    name, where = area_name(row["area"]), in_areas([row["area"]])
     recovery = season(config.RECOVERY_YEAR)
     first, last = season(config.DROUGHT_YEARS[0]), season(config.DROUGHT_YEARS[-1])
     if not (np.isfinite(before) and np.isfinite(after)):
-        return f"There is not enough data to calculate the rain debt of {area}."
+        return typeset(
+            "Les données ne suffisent pas pour calculer la dette de pluie de la zone "
+            f"{name}."
+        )
     if before == 0:
-        start = f"{area} had no rain debt at the end of {last}."
-        end = f"By the end of {recovery} it owed {number(after)} mm." if after else ""
-        return f"{start} {end}".strip()
+        start = f"La zone {name} n'avait pas de dette de pluie à la fin de {last}."
+        end = f"À la fin de {recovery}, sa dette est de {quantity(after)}."
+        return typeset(f"{start} {end}" if after else start)
+    months = number(row["debt_2025_months_of_normal_rain"])
     start = (
-        f"Between {first} and {last}, {area} missed {number(before)} mm of rain, as "
-        f"much as it normally gets in "
-        f"{number(row['debt_2025_months_of_normal_rain'])} months."
+        f"De {first} à {last}, il a manqué {quantity(before)} de pluie {where}. C'est "
+        f"l'équivalent de {months} mois de pluie normale."
     )
     if after > before:
         end = (
-            f"{recovery} was drier than normal, so the debt grew to {number(after)} mm."
+            f"La campagne {recovery} a été plus sèche que la normale : la dette a "
+            f"augmenté et atteint {quantity(after)}."
         )
     elif after == 0:
-        end = f"{recovery} brought enough extra rain to repay it all."
+        end = f"La campagne {recovery} a apporté assez de pluie pour tout rembourser."
     else:
         end = (
-            f"{recovery} repaid {percent(share)} of that, so {number(after)} mm is "
-            "still owed."
+            f"La campagne {recovery} a remboursé {percent(row['repaid_share'])} de "
+            f"cette dette. Il reste {quantity(after)} à rembourser."
         )
-    return f"{start} {end}"
+    return typeset(f"{start} {end}")
 
 
 def balance_chart(balance: pd.Series) -> str:
-    """Draw the balance of one area at the end of each year since the drought began."""
+    """Dessiner le solde d'une zone à la fin de chaque campagne."""
     values = balance.reindex(list(DEBT_YEARS)).to_numpy(dtype=float)
     if np.isnan(values).all():
-        return "<h4>Balance by year: no data</h4>"
+        return f"<h4>{text(f'Solde par campagne : {NO_DATA}')}</h4>"
     low, high = min(np.nanmin(values), 0), max(np.nanmax(values), 0)
     scale = (high - low) or 1
     if low < 0:
         deepest = season(DEBT_YEARS[int(np.nanargmin(values))])
-        title = f"The debt was deepest at the end of {deepest}: {number(-low)} mm"
+        title = f"Dette la plus forte : {quantity(-low)}, à la fin de {deepest}"
     else:
-        title = "The balance never fell below normal"
+        title = "Le solde n'est jamais passé sous la normale"
     items = []
     for position, (year, value) in enumerate(zip(DEBT_YEARS, values, strict=True)):
         before = after = max(-value, 0)
@@ -217,36 +243,40 @@ def balance_chart(balance: pd.Series) -> str:
         )
     flat = "" if high > 0 else " flat"
     return (
-        f"<h4>{title}</h4>"
+        f"<h4>{text(title)}</h4>"
         f'<ol class="balance{flat}" style="--up:{high / scale:.4f};'
         f'--down:{-low / scale:.4f}">{"".join(items)}</ol>'
-        '<p class="note chart-note">Running balance at the end of each year, in mm. '
-        "Below the line is debt. Hollow means repaid and dark brown means added. Each "
-        "area has its own scale.</p>"
+        '<p class="note chart-note">'
+        + text(
+            "Solde cumulé à la fin de chaque campagne, en mm. Sous la ligne, la zone a "
+            "une dette. Barre vide : dette remboursée. Barre brun foncé : dette "
+            "ajoutée. Chaque zone a sa propre échelle."
+        )
+        + "</p>"
     )
 
 
 def build_explorer(debt: pd.DataFrame, annual: pd.DataFrame) -> str:
-    """Build the area selector and one panel per area."""
+    """Construire le choix de la zone et un panneau par zone."""
     ranked = by_debt(debt)
     recovery = season(config.RECOVERY_YEAR)
     links, panels = [], []
     for position, (_, row) in enumerate(ranked.iterrows()):
-        name, key = escape(row["area"]), slug(row["area"])
+        name, key = escape(area_name(row["area"])), slug(row["area"])
         before = row["debt_2025_mm"]
         current = ' aria-current="true"' if position == 0 else ""
         links.append(
-            f'<li><a href="#area={key}" data-area="{key}"{current}>{name}</a></li>'
+            f'<li><a href="#zone={key}" data-area="{key}"{current}>{name}</a></li>'
         )
         facts = {
-            "Normal rain in a year": with_unit(row["normal_rain_mm"]),
-            f"Debt before {recovery}": with_unit(before),
-            f"Share repaid in {recovery}": (
-                "Nothing, the debt grew"
+            NORMAL_LABEL: quantity(row["normal_rain_mm"]),
+            f"Dette avant {recovery}": quantity(before),
+            f"Part remboursée en {recovery}": (
+                "Rien, la dette a augmenté"
                 if row["remaining_debt_2026_mm"] > before
                 else repaid_text(before, row["repaid_share"])
             ),
-            "Still owed": with_unit(row["remaining_debt_2026_mm"]),
+            "Reste à rembourser": quantity(row["remaining_debt_2026_mm"]),
         }
         listed_facts = "".join(
             f"<div><dt>{label}</dt><dd>{value}</dd></div>"
@@ -255,67 +285,64 @@ def build_explorer(debt: pd.DataFrame, annual: pd.DataFrame) -> str:
         balance = annual[annual["area"].eq(row["area"])].set_index("hydro_year")
         panels.append(
             f'<article class="panel{" on" if position == 0 else ""}" '
-            f'id="area={key}" data-panel="{key}"><div>'
-            f'<h3 tabindex="-1">{name}</h3>'
+            f'id="zone={key}" data-panel="{key}">'
+            f'<span class="old" id="area={key}"></span>'
+            f'<div><h3 tabindex="-1">{name}</h3>'
             f'<p class="summary">{escape(area_sentence(row))}</p>'
             f'<dl class="facts">{listed_facts}</dl></div>'
             f"<div>{balance_chart(balance['balance_mm'])}</div></article>"
         )
     return (
-        f'<ol class="picker" aria-label="Choose an area">{"".join(links)}</ol>'
+        f'<ol class="picker" aria-label="Choisir une zone">{"".join(links)}</ol>'
         f'<div class="panels">{"".join(panels)}</div>'
     )
 
 
-def with_unit(value: float) -> str:
-    """Format an amount of rain; a missing value has no unit."""
-    return f"{number(value)} mm" if np.isfinite(value) else "no data"
-
-
-def odds_rows(repayment: pd.DataFrame, years: int) -> list[tuple[str, float, str]]:
-    """Rank the areas for one period: name, share and its text."""
-    column = f"repaid_within_{years}_years"
+def odds_rows(repayment: pd.DataFrame, limit: int) -> list[tuple[str, float, str]]:
+    """Classer les zones pour une durée : nom, part et texte."""
+    column = f"repaid_within_{limit}_years"
     ranked = repayment.sort_values(column, ascending=False, kind="stable")
     return [
-        (area, 0.0 if pd.isna(share) else float(share), percent(share))
+        (area, 0.0 if pd.isna(share) else float(share), percent(share, short=True))
         for area, share in zip(ranked["area"], ranked[column], strict=True)
     ]
 
 
 def build_repayment(repayment: pd.DataFrame) -> str:
-    """Build the period control and the bars of the longest period."""
+    """Construire le choix de la durée et les barres de la plus longue."""
     choices = "".join(
-        f'<label><input type="radio" name="period" value="{years}"'
-        f"{' checked' if years == HORIZON_YEARS else ''}><span>{years} years</span>"
-        "</label>"
-        for years in REPORTED_YEARS
+        f'<label><input type="radio" name="period" value="{limit}"'
+        f"{' checked' if limit == HORIZON_YEARS else ''}>"
+        f"<span>{year_count(limit)}</span></label>"
+        for limit in REPORTED_YEARS
     )
     items = "".join(
-        f'<li data-odds="{slug(area)}">{escape(area)}<span class="track">'
-        f'<i style="--s:{share:.4f}"></i></span><b>{text}</b></li>'
-        for area, share, text in odds_rows(repayment, HORIZON_YEARS)
+        f'<li data-odds="{slug(area)}">{escape(area_name(area))}<span class="track">'
+        f'<i style="--s:{share:.4f}"></i></span><b>{escape(words)}</b></li>'
+        for area, share, words in odds_rows(repayment, HORIZON_YEARS)
     )
     return (
         '<div class="split"><div>'
-        '<fieldset class="choice needs-js"><legend>Repaid within</legend>'
+        '<fieldset class="choice needs-js"><legend>Durée de remboursement</legend>'
         f"<div>{choices}</div></fieldset>"
-        '<p class="caution">These are scenarios, not forecasts. They replay past '
-        "years at random.</p></div>"
+        '<p class="caution">Ce sont des scénarios, pas des prévisions. Chaque '
+        "simulation enchaîne des campagnes passées, tirées au hasard.</p></div>"
         f'<div><h3 id="odds-title">{escape(odds_title(repayment))}</h3>'
-        '<p class="scale" aria-hidden="true"><span>Half (50%)</span></p>'
-        '<ol class="odds" aria-label="Share of simulations in which the debt is '
-        f'repaid, highest first">{items}</ol></div></div>'
+        '<p class="scale" aria-hidden="true"><span>'
+        f"Moitié ({percent(0.5)})</span></p>"
+        '<ol class="odds" aria-label="Part des simulations où la dette est '
+        f'remboursée, par ordre décroissant">{items}</ol></div></div>'
     )
 
 
 def index_class(value: float) -> str:
-    """Return the colour class of a rain index."""
+    """Donner la classe de couleur d'un indice."""
     shown = round(value, 1)
     return [name for start, name, _ in INDEX_STEPS if shown >= start][-1]
 
 
 def build_history(annual: pd.DataFrame, debt: pd.DataFrame) -> str:
-    """Build the table of rain indices, shown as a heatmap or a timeline."""
+    """Construire le tableau des indices, affiché en grille ou en frise."""
     order = by_debt(debt)["area"].tolist()
     years = list(config.STUDY_YEARS)
     index = annual.pivot(index="area", columns="hydro_year", values="rain_index")
@@ -335,69 +362,76 @@ def build_history(annual: pd.DataFrame, debt: pd.DataFrame) -> str:
             f'<td class="{index_class(value)}" style="--i:{round(value, 2):g}">'
             f"{number(value, 1)}</td>"
             if np.isfinite(value)
-            else '<td style="--i:0">no data</td>'
+            else f'<td style="--i:0">{NO_DATA}</td>'
             for value in index.loc[area, years]
         )
         rows.append(
             f'<tr data-row="{slug(area)}"{" class=on" if position == 0 else ""}>'
-            f'<th scope="row">{escape(area)}</th>{cells}</tr>'
+            f'<th scope="row">{escape(area_name(area))}</th>{cells}</tr>'
         )
     options = "".join(
-        f'<option value="{slug(area)}">{escape(area)}</option>' for area in order
+        f'<option value="{slug(area)}">{escape(area_name(area))}</option>'
+        for area in order
     )
     key = "".join(
-        f'<li><i class="swatch {name}"></i>{words.capitalize()}</li>'
+        f'<li><i class="swatch {name}"></i>{capital(words)}</li>'
         for _, name, words in INDEX_STEPS
     )
     return (
-        f"<h3>{escape(heatmap_title(annual).replace("'", '’'))}</h3>"
-        '<p class="heat-note">Each area is compared only with its own history. An '
-        "index of 0 is its middle year, below 0 is drier and above 0 is wetter.</p>"
-        '<p class="pick needs-js"><label for="history-area">Area</label>'
+        f"<h3>{escape(heatmap_title(annual))}</h3>"
+        '<p class="heat-note">'
+        + text(
+            "L'indice de sécheresse compare chaque campagne à l'historique de la même "
+            "zone. Il vaut 0 pour la campagne médiane. Plus il est bas, plus la "
+            "campagne est sèche."
+        )
+        + "</p>"
+        '<p class="pick needs-js"><label for="history-area">Zone</label>'
         f'<select id="history-area">{options}</select></p>'
-        '<p class="readout needs-js">Point at a year, or press Tab and use the arrow '
-        "keys, to read it here.</p>"
-        '<table class="heat"><caption>Rain index by area and year. The declared '
-        f"drought, {season(drought[0])} to {season(drought[-1])}, is marked.</caption>"
+        '<p class="readout needs-js">Survoler une case, ou utiliser Tab puis les '
+        "flèches, pour lire sa valeur ici.</p>"
+        '<table class="heat"><caption>Indice de sécheresse par zone et par '
+        f"campagne. La sécheresse déclarée va de {season(drought[0])} à "
+        f"{season(drought[-1])}.</caption>"
         f'<colgroup><col class="names"><col span="{len(years)}"></colgroup>'
         f'<thead><tr class="span"><td colspan="{before + 1}"></td>'
-        f'<th colspan="{len(drought)}" scope="colgroup">Declared drought</th>'
+        f'<th colspan="{len(drought)}" scope="colgroup">Sécheresse déclarée</th>'
         f'<td colspan="{after}"></td></tr>'
-        f'<tr><th class="corner" scope="col">Area</th>{"".join(heads)}</tr></thead>'
+        f'<tr><th class="corner" scope="col">Zone</th>{"".join(heads)}</tr></thead>'
         f"<tbody>{''.join(rows)}</tbody></table>"
-        f'<ul class="key" aria-label="Key">{key}</ul>'
+        f'<ul class="key" aria-label="Légende">{key}</ul>'
     )
 
 
 def median_rank(median: str) -> float:
-    """Return the sorting value of a saved median."""
+    """Donner la valeur de tri d'une durée médiane."""
     if pd.isna(median):
         return np.nan
     return float(median) if median.isdigit() else HORIZON_YEARS + 1
 
 
 def build_table(debt: pd.DataFrame, repayment: pd.DataFrame) -> str:
-    """Build the sortable table of all areas."""
+    """Construire le tableau de toutes les zones, avec tri."""
     recovery = season(config.RECOVERY_YEAR)
     chance = f"repaid_within_{HORIZON_YEARS}_years"
     merged = by_debt(debt).merge(repayment, on="area", validate="one_to_one")
     headings = [
-        "Area",
-        "Normal rain (mm a year)",
-        f"Debt before {recovery} (mm)",
-        "Debt (months of normal rain)",
-        "Debt (m³ per hectare)",
-        f"{recovery} compared with normal (mm)",
-        "Share repaid",
-        "Still owed (mm)",
-        f"Repaid within {HORIZON_YEARS} years",
-        "Half of simulations repaid after",
+        "Zone",
+        "Pluie normale (mm par campagne)",
+        f"Dette avant {recovery} (mm)",
+        "Dette (mois de pluie normale)",
+        "Dette (m³ par hectare)",
+        f"Écart à la normale en {recovery} (mm)",
+        "Part remboursée",
+        "Reste à rembourser (mm)",
+        f"Dette remboursée en {year_count(HORIZON_YEARS)} (part des simulations)",
+        "Durée médiane de remboursement",
     ]
-    owed = headings.index("Still owed (mm)")
+    owed = headings.index("Reste à rembourser (mm)")
     head = "".join(
         f'<th scope="col"{" aria-sort=descending" if position == owed else ""}>'
-        f'<button type="button" disabled>{escape(text)}</button></th>'
-        for position, text in enumerate(headings)
+        f'<button type="button" disabled>{escape(words)}</button></th>'
+        for position, words in enumerate(headings)
     )
     body = []
     for _, row in merged.iterrows():
@@ -420,31 +454,31 @@ def build_table(debt: pd.DataFrame, repayment: pd.DataFrame) -> str:
         ]
         data = "".join(
             f"<td{f' data-v="{value:.7g}"' if np.isfinite(value) else ''}>"
-            f"{escape(text)}</td>"
-            for value, text in cells
+            f"{escape(words)}</td>"
+            for value, words in cells
         )
-        name = escape(row["area"])
+        name = escape(area_name(row["area"]))
         body.append(f'<tr><th scope="row" data-v="{name}">{name}</th>{data}</tr>')
     return (
         '<div class="scroll" role="region" aria-labelledby="table-title" tabindex="0">'
         '<table class="results"><caption><span class="hide" id="table-title">'
-        "Rain debt and repayment by area</span></caption>"
+        "Dette de pluie et remboursement par zone</span></caption>"
         f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
     )
 
 
 def build_data(debt: pd.DataFrame, repayment: pd.DataFrame) -> str:
-    """Build the JSON used by the script: areas, repayment odds and index wording."""
+    """Préparer le JSON du script : zones, chances de remboursement et textes."""
     order = [slug(area) for area in by_debt(debt)["area"]]
     odds = {
-        str(years): {
-            "title": odds_title(repayment, years),
+        str(limit): {
+            "title": odds_title(repayment, limit),
             "rows": [
-                [slug(area), round(share, 4), text]
-                for area, share, text in odds_rows(repayment, years)
+                [slug(area), round(share, 4), words]
+                for area, share, words in odds_rows(repayment, limit)
             ],
         }
-        for years in REPORTED_YEARS
+        for limit in REPORTED_YEARS
     }
-    words = {name: text for _, name, text in INDEX_STEPS}
+    words = {name: f"campagne {words}" for _, name, words in INDEX_STEPS}
     return safe_json({"start": order[0], "areas": order, "odds": odds, "words": words})

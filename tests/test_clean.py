@@ -1,4 +1,4 @@
-"""Tests for cleaning and aggregation, using small synthetic data."""
+"""Tests du nettoyage et des totaux, sur de petites données fictives."""
 
 import json
 from datetime import date
@@ -17,7 +17,7 @@ START, END = date(2020, 9, 1), date(2020, 9, 30)
 
 
 def make_daily(start: date = START, end: date = END, **columns: Any) -> pd.DataFrame:
-    """Build valid daily rows for one area, with optional column overrides."""
+    """Créer des jours valides pour une zone, avec des colonnes modifiables."""
     values = {
         "rain_mm": 1.0,
         "rain_power_mm": 1.0,
@@ -33,7 +33,7 @@ def make_daily(start: date = START, end: date = END, **columns: Any) -> pd.DataF
 def write_power(
     folder: Path, rain: dict[str, float], fill_value: float = -999.0
 ) -> Path:
-    """Write a NASA POWER file whose temperatures are all 20."""
+    """Écrire un fichier NASA POWER où toutes les températures valent 20."""
     parameter = {name: dict.fromkeys(rain, 20.0) for name in clean.POWER_COLUMNS}
     payload = {
         "geometry": {"coordinates": [AREA.longitude, AREA.latitude, 10.0]},
@@ -46,7 +46,7 @@ def write_power(
 
 
 def write_era5(folder: Path, rain: dict[str, float | None]) -> Path:
-    """Write an ERA5 file."""
+    """Écrire un fichier ERA5."""
     payload = {
         "latitude": AREA.latitude + 0.1,
         "longitude": AREA.longitude - 0.1,
@@ -173,21 +173,21 @@ def test_duplicate_dates_are_detected() -> None:
     daily = make_daily()
     report = clean.check_dates(pd.concat([daily, daily.head(2)]), START, END)
     assert report["duplicate_dates"].item() == 2
-    with pytest.raises(clean.CleanError, match="structural problems"):
+    with pytest.raises(clean.CleanError, match="dates inutilisables"):
         clean.stop_on_structural_problems(report, ERA5)
 
 
 def test_duplicate_dates_inside_json_are_detected(tmp_path: Path) -> None:
     path = write_power(tmp_path, {"20200901": 1.0, "20200902": 2.0})
     path.write_text(path.read_text().replace("20200902", "20200901"))
-    with pytest.raises(clean.CleanError, match="duplicate keys, first: 20200901"):
+    with pytest.raises(clean.CleanError, match="clés en double : 1, dont 20200901"):
         clean.load_area(POWER, AREA, tmp_path)
 
 
 def test_dates_outside_period_are_detected() -> None:
     report = clean.check_dates(make_daily(end=date(2020, 10, 1)), START, END)
     assert report["outside_period"].item() == 1
-    with pytest.raises(clean.CleanError, match="outside_period"):
+    with pytest.raises(clean.CleanError, match="hors période"):
         clean.stop_on_structural_problems(report, ERA5)
 
 
@@ -218,7 +218,7 @@ def test_monthly_rows_and_keys_are_verified() -> None:
     daily = make_daily(date(2020, 9, 1), date(2021, 8, 31))
     monthly = clean.aggregate_monthly(clean.add_hydro_calendar(daily))
     clean.verify_monthly(monthly, areas=1, years=1)
-    with pytest.raises(clean.CleanError, match="expected 24 monthly rows, got 12"):
+    with pytest.raises(clean.CleanError, match="24 attendues, 12 obtenues"):
         clean.verify_monthly(monthly, areas=2, years=1)
-    with pytest.raises(clean.CleanError, match="duplicate"):
+    with pytest.raises(clean.CleanError, match="en double"):
         clean.verify_monthly(pd.concat([monthly, monthly]), areas=2, years=1)

@@ -1,4 +1,4 @@
-"""Tests for the project configuration."""
+"""Tests de la configuration du projet."""
 
 from datetime import date, timedelta
 
@@ -12,7 +12,7 @@ def test_twelve_unique_areas() -> None:
 
 
 def test_coordinates_are_in_study_region() -> None:
-    """A swapped latitude and longitude, or a lost minus sign, falls outside."""
+    """Une inversion ou un signe moins oublié place le point hors de la région."""
     for area in config.AREAS:
         assert 27.0 <= area.latitude <= 36.0, area
         assert -14.0 <= area.longitude <= -1.0, area

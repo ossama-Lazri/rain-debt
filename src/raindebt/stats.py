@@ -1,7 +1,8 @@
-"""Trends, repayment scenarios and robustness checks.
+"""Tendances, scénarios de remboursement et tests de robustesse.
 
-The simulation resamples whole past years. It treats years as independent and assumes
-that the past represents the future, so its results are scenarios, not forecasts.
+La simulation tire au hasard des campagnes passées entières. Elle les suppose
+indépendantes et suppose que le passé représente l'avenir : ses résultats sont des
+scénarios, pas des prévisions.
 """
 
 from dataclasses import dataclass
@@ -14,6 +15,23 @@ import pandas as pd
 from raindebt import config
 from raindebt.climate import AREA_NAMES, AnalysisError, year_index
 from raindebt.debt import DEBT_PERIOD, baseline_mean
+from raindebt.french import (
+    CONCLUSIONS,
+    NBSP,
+    SCENARIOS,
+    VARIABLES,
+    area_name,
+    areas,
+    capital,
+    in_areas,
+    median_words,
+    number,
+    percent,
+    plural,
+    say,
+    season,
+    year_count,
+)
 
 SIGNIFICANCE = 0.05
 NO_TREND_EVIDENCE = "no clear evidence of a trend"
@@ -30,7 +48,7 @@ EARLY_BASELINE = range(1982, 2012)
 
 @dataclass(frozen=True, slots=True)
 class Trend:
-    """Mann-Kendall statistic, two-sided p-value and slope per step, per area."""
+    """Statistique de Mann-Kendall, valeur p bilatérale et pente, par zone."""
 
     s: np.ndarray
     p_value: np.ndarray
@@ -39,7 +57,7 @@ class Trend:
 
 @dataclass(frozen=True, slots=True)
 class Scenario:
-    """A choice of baseline and of the years that can be resampled."""
+    """Choix d'une période de référence et des campagnes tirées au hasard."""
 
     name: str
     baseline: range
@@ -53,28 +71,29 @@ ALTERNATIVES = (RECENT, EARLY)
 
 
 def year_slice(years: range) -> slice:
-    """Return the array positions of consecutive hydrological years."""
+    """Donner la position de campagnes consécutives dans les tableaux."""
     return slice(year_index(years.start), year_index(years.stop))
 
 
 def require_complete(label: str, values: np.ndarray) -> None:
-    """Stop if a value is missing, since NaN would silently distort the results."""
+    """S'arrêter s'il manque une valeur, car NaN fausserait les résultats."""
     missing = int(np.isnan(values).sum())
     if missing:
         raise AnalysisError(
-            f"{label}: {missing} missing annual values (listed above); "
-            "trends and scenarios need complete series"
+            f"{label} : {missing} {plural(missing, 'campagne')} sans valeur "
+            "(voir la liste ci-dessus) ; les tendances et les scénarios "
+            "exigent des séries complètes"
         )
 
 
 def mann_kendall(values: np.ndarray) -> Trend:
-    """Test each row for a monotonic trend and estimate its Theil-Sen slope."""
+    """Chercher une tendance dans chaque ligne et estimer sa pente de Theil-Sen."""
     count = values.shape[1]
     first, second = np.triu_indices(count, k=1)
     change = (values[:, np.newaxis, :] - values[:, :, np.newaxis])[:, first, second]
     s = np.sign(change).sum(axis=1)
 
-    # Summing (t - 1)(2t + 5) over years equals t(t - 1)(2t + 5) over groups of ties.
+    # La somme de (t - 1)(2t + 5) par campagne vaut t(t - 1)(2t + 5) par égalité.
     ties = (values[:, :, np.newaxis] == values[:, np.newaxis, :]).sum(axis=2)
     tie_term = ((ties - 1) * (2 * ties + 5)).sum(axis=1)
     variance = (count * (count - 1) * (2 * count + 5) - tie_term) / 18
@@ -91,7 +110,7 @@ def mann_kendall(values: np.ndarray) -> Trend:
 
 
 def adjust_p_values(p_values: np.ndarray) -> np.ndarray:
-    """Apply the Benjamini-Hochberg correction for testing several areas."""
+    """Appliquer la correction de Benjamini-Hochberg, car on teste plusieurs zones."""
     order = np.argsort(p_values)
     count = len(p_values)
     scaled = p_values[order] * count / np.arange(1, count + 1)
@@ -101,7 +120,7 @@ def adjust_p_values(p_values: np.ndarray) -> np.ndarray:
 
 
 def trend_table(variables: dict[str, np.ndarray]) -> pd.DataFrame:
-    """Test every variable, adjusting p-values across areas for each one."""
+    """Tester chaque variable, en corrigeant les valeurs p entre les zones."""
     tables = []
     for name, values in variables.items():
         trend = mann_kendall(values)
@@ -132,10 +151,10 @@ def simulate_repayment(
     simulations: int = SIMULATIONS,
     horizon: int = HORIZON_YEARS,
 ) -> np.ndarray:
-    """Return the first year each balance reaches 0, with shape (area, simulation).
+    """Donner l'année où chaque solde atteint 0, par zone et par simulation.
 
-    Each sampled year is applied to all areas together. Areas that start at or above
-    0 get 0, and simulations that do not repay get `horizon + 1`.
+    Une campagne tirée s'applique à toutes les zones à la fois. Une zone sans dette
+    reçoit 0 ; une simulation sans remboursement reçoit `horizon + 1`.
     """
     rng = np.random.default_rng(seed)
     sampled = rng.integers(anomalies.shape[1], size=(simulations, horizon))
@@ -148,7 +167,7 @@ def simulate_repayment(
 
 
 def median_text(years: np.ndarray, horizon: int = HORIZON_YEARS) -> list[str]:
-    """Return the year by which half the simulations have repaid, per area."""
+    """Donner l'année où la moitié des simulations a remboursé, par zone."""
     medians = np.quantile(years, 0.5, axis=1, method="inverted_cdf").astype(int)
     return np.where(
         medians > horizon, f"more than {horizon}", medians.astype(str)
@@ -156,7 +175,7 @@ def median_text(years: np.ndarray, horizon: int = HORIZON_YEARS) -> list[str]:
 
 
 def run_scenario(rain: np.ndarray, scenario: Scenario) -> pd.DataFrame:
-    """Compute the 2026 balance and the repayment scenarios of each area."""
+    """Calculer le solde final et les scénarios de remboursement de chaque zone."""
     normal = baseline_mean(rain, year_slice(scenario.baseline))
     anomaly = rain - normal[:, np.newaxis]
     balance = anomaly[:, DEBT_PERIOD].sum(axis=1)
@@ -179,60 +198,78 @@ def run_scenario(rain: np.ndarray, scenario: Scenario) -> pd.DataFrame:
 
 
 def describe_changes(main: pd.DataFrame, other: pd.DataFrame) -> list[str]:
-    """State which of the two main conclusions change in another scenario."""
+    """Dire si les deux conclusions principales changent dans un autre scénario."""
     last = f"repaid_within_{HORIZON_YEARS}_years"
     conclusions = {
-        "still in debt in 2026": lambda table: table["balance_2026_mm"] < 0,
-        f"repaid within {HORIZON_YEARS} years in at least half of simulations": (
-            lambda table: table[last] >= 0.5
+        f"dette restante à la fin de {season(config.RECOVERY_YEAR)}": (
+            lambda table: table["balance_2026_mm"] < 0
         ),
+        f"dette remboursée en {year_count(HORIZON_YEARS)} dans au moins la moitié des "
+        "simulations": lambda table: table[last] >= 0.5,
     }
     lines = []
     for text, test in conclusions.items():
         before, after = test(main).to_numpy(), test(other).to_numpy()
         changed = main["area"][before != after].tolist()
+        where = f"changement {in_areas(changed)}" if changed else "aucun changement"
         lines.append(
-            f"{text}: {before.sum()} areas -> {after.sum()} areas; "
-            f"changes for {', '.join(changed) or 'no area'}"
+            f"{text} : {areas(int(after.sum()), len(after))}, contre "
+            f"{areas(int(before.sum()), len(before))} dans le scénario principal "
+            f"({where})"
         )
     return lines
 
 
 def print_trends(trends: pd.DataFrame) -> None:
-    """Print the trend tests, one table per variable."""
-    first, last = ALL_YEARS[0], ALL_YEARS[-1]
+    """Afficher les tests de tendance, un tableau par variable."""
+    first, last = season(ALL_YEARS[0]), season(ALL_YEARS[-1])
     for name, table in trends.groupby("variable", sort=False):
-        print(f"\nTrend in {name}, {first} to {last}")
-        shown = table.drop(columns=["variable", "s"]).round(
-            {"slope_mm_per_decade": 1, "p_value": 3, "p_adjusted": 3}
+        say(f"\nTendance pour {VARIABLES[name]}, de {first} à {last}")
+        shown = pd.DataFrame(
+            {
+                "zone": table["area"].map(area_name),
+                "pente (mm par décennie)": table["slope_mm_per_decade"].map(
+                    number, digits=1
+                ),
+                "valeur p": table["p_value"].map(p_text),
+                "valeur p corrigée": table["p_adjusted"].map(p_text),
+                "conclusion": table["conclusion"].map(CONCLUSIONS),
+            }
         )
         print(shown.to_string(index=False))
 
 
+def p_text(value: float) -> str:
+    """Écrire une valeur p, sans afficher 0 pour une valeur très petite."""
+    return f"<{NBSP}0,001" if value < 0.001 else number(value, 3)
+
+
 def print_repayment(table: pd.DataFrame, title: str) -> None:
-    """Print balances and repayment probabilities in percent."""
-    percent = {
-        f"{limit} y %": (100 * table[f"repaid_within_{limit}_years"]).round()
+    """Afficher les soldes et les parts de simulations remboursées."""
+    shares = {
+        year_count(limit): table[f"repaid_within_{limit}_years"].map(
+            percent, short=True
+        )
         for limit in REPORTED_YEARS
     }
     shown = pd.DataFrame(
         {
-            "area": table["area"],
-            "balance mm": table["balance_2026_mm"].round(),
-            "mean year mm": table["mean_sampled_anomaly_mm"].round(),
-            **percent,
-            "median years": table["median_years"],
+            "zone": table["area"].map(area_name),
+            "solde (mm)": table["balance_2026_mm"].map(number),
+            "écart moyen (mm)": table["mean_sampled_anomaly_mm"].map(number),
+            **shares,
+            "durée médiane": table["median_years"].map(median_words),
         }
     )
-    print(f"\n{title}")
-    print(shown.to_string(index=False, float_format="{:.0f}".format))
+    say(f"\n{capital(title)}")
+    print(shown.to_string(index=False))
 
 
 def run_statistics(
     rain: np.ndarray, et0: np.ndarray, folder: Path = config.PROCESSED_DIR
 ) -> None:
-    """Compute, save and print trends, repayment scenarios and robustness checks."""
-    require_complete("rain", rain)
+    """Calculer, enregistrer et afficher tendances, scénarios et robustesse."""
+    require_complete("pluie", rain)
     require_complete("ET0", et0)
 
     trends = trend_table({"rain": rain, "ET0": et0})
@@ -247,18 +284,19 @@ def run_statistics(
     print_trends(trends)
     print_repayment(
         main,
-        f"Repayment scenarios: share of {SIMULATIONS:,} simulations repaid within "
-        "5, 10, 20 and 30 years",
+        f"Scénarios : part des {number(SIMULATIONS)} simulations où la dette est "
+        "remboursée",
     )
-    print("mean year: average anomaly of the years that can be drawn.")
+    say("écart moyen : écart à la normale moyen des campagnes tirées au hasard.")
     for scenario, table in zip(ALTERNATIVES, others, strict=True):
-        print_repayment(table, f"Robustness: {scenario.name}")
+        print_repayment(table, f"Robustesse : {SCENARIOS[scenario.name]}")
         for line in describe_changes(main, table):
-            print(f"- {line}")
+            say(f"- {line}")
 
-    print(
-        "\nThese are scenarios, not forecasts. They treat years as independent and"
-        "\nassume that the past represents the future. Repaid means that the balance"
-        "\nreached 0 at least once; a later dry year can create a new debt."
+    say(
+        "\nCe sont des scénarios, pas des prévisions. Ils supposent que les campagnes"
+        "\nsont indépendantes et que le passé représente l'avenir. Une dette est"
+        "\nremboursée dès que le solde atteint 0 ; une campagne sèche peut ensuite en"
+        "\ncréer une nouvelle."
     )
-    print(f"Saved trends.csv, repayment.csv and robustness.csv to {folder}")
+    say(f"trends.csv, repayment.csv et robustness.csv enregistrés dans {folder}")
